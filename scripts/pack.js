@@ -11,6 +11,7 @@ import {
   existsSync,
   globSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -20,6 +21,9 @@ import { readFile, writeFile } from 'node:fs/promises'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { program } from 'commander'
+
+import parse from 'semver/functions/parse.js'
+import pkg from '../package.json' with { type: 'json' }
 
 import {
   author,
@@ -88,6 +92,42 @@ async function downloadTool ({ url, sha256 }, path) {
   chmodSync(path, 0o755)
 
   return path
+}
+
+const PUBLISHER = [
+  'CN=Corporation for Digital Scholarship',
+  'O=Corporation for Digital Scholarship',
+  'L=Falls Church',
+  'S=Virginia',
+  'C=US'
+].join(', ')
+
+// Returns the newest Windows SDK bin folder with MSIX tools
+// for this machine (x64 tools run emulated on arm64).
+function detectWindowsSDK () {
+  let root = join(process.env['ProgramFiles(x86)'], 'Windows Kits', '10', 'bin')
+  let versions = (existsSync(root) ? readdirSync(root) : [])
+    .filter(v => v.startsWith('10.'))
+    .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+
+  for (let v of versions) {
+    for (let a of [process.arch, 'x64']) {
+      let bin = join(root, v, a)
+      if (existsSync(join(bin, 'makeappx.exe'))) return bin
+    }
+  }
+
+  bail(`missing Windows SDK tools (makeappx.exe) in ${root}`)
+}
+
+// Fills the {{Name}} placeholders of our AppxManifest.xml
+// with the XML-escaped values of vars.
+function appxManifest (vars) {
+  let template = readFileSync(
+    join(ROOT, 'res', 'win32', 'msix', 'AppxManifest.xml'), 'utf-8')
+
+  return template.replace(/{{(\w+)}}/g, (_, key) =>
+    vars[key].replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`))
 }
 
 // Update information for AppImageUpdate.
@@ -378,6 +418,70 @@ const exports = {
       join(out, setupExe),
       nupkg
     ]
+  },
+
+  async msix ({ app, out, arch, sign, silent }) {
+    // MSIX versions must increase for updates to apply,
+    // so prereleases (e.g. 1.18.0-beta.8) use their number as revision.
+    let v = parse(version)
+    let revision = v.prerelease.find(Number.isInteger) ?? 0
+    let output = join(out, `${name}-${version}-${arch}.msix`)
+    let layout = join(out, `msix-${arch}`)
+    let sdk = detectWindowsSDK()
+
+    if (sign) {
+      check(process.env.ACTIONS_ID_TOKEN_REQUEST_URL,
+        'missing GitHub OIDC token (id-token: write), or use --no-sign')
+    }
+
+    let vars = {
+      IdentityName: qualified.appId,
+      // Must equal the signing certificate's subject.
+      Publisher: sign ? PUBLISHER : 'CN=Tropy',
+      Version: `${v.major}.${v.minor}.${v.patch}.${revision}`,
+      Arch: arch,
+      DisplayName: qualified.product,
+      PublisherDisplayName: author,
+      Description: pkg.description,
+      Executable: `${qualified.name}.exe`
+    }
+
+    rmSync(output, { force: true })
+    rmSync(layout, { force: true, recursive: true })
+
+    try {
+      cpSync(app, join(layout, 'app'), { recursive: true })
+      cpSync(
+        join(ROOT, 'res', 'win32', 'msix', channel),
+        join(layout, 'assets'), { recursive: true })
+
+      let manifest = join(layout, 'AppxManifest.xml')
+      await writeFile(manifest, appxManifest(vars))
+
+      let makepri = join(sdk, 'makepri.exe')
+      let priconfig = join(layout, 'priconfig.xml')
+
+      await run(makepri, [
+        'createconfig', '/cf', priconfig, '/dq', 'en-US'
+      ], { silent })
+      await run(makepri, [
+        'new', '/pr', layout, '/cf', priconfig, '/mn', manifest,
+        '/of', join(layout, 'resources.pri')
+      ], { silent })
+      await run(join(sdk, 'makeappx.exe'), [
+        'pack', '/d', layout, '/p', output, '/o'
+      ], { silent })
+
+    } finally {
+      rmSync(layout, { force: true, recursive: true })
+    }
+
+    if (sign) {
+      let { default: signWin32 } = await import('./sign-win32.cjs')
+      await signWin32(output)
+    }
+
+    return [output]
   }
 }
 
