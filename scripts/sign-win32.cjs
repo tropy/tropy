@@ -122,14 +122,14 @@ async function isSigned(filePath) {
 }
 
 module.exports = async function sign(filePath) {
-  // Sign only PE files.
+  // Sign only PE files and MSIX packages.
   let ext = extname(filePath)
-  if (!(ext === '.exe' || ext === '.dll' || ext === '.node'))
+  if (!(ext === '.exe' || ext === '.dll' || ext === '.node' || ext === '.msix'))
     return
 
   // Signing a signed file adds another signature,
   // e.g. to Microsoft's DLLs.
-  if (await isSigned(filePath)) {
+  if (ext !== '.msix' && await isSigned(filePath)) {
     console.log(`skipping ${filePath}: already signed`)
     return
   }
