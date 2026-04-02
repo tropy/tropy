@@ -110,6 +110,7 @@
     "commander": "^15.0.0",
     "detect-libc": "^2.0.1",
     "electron": "^45.1.0",
+    "electron-windows-msix": "2.0.4",
     "electron-winstaller": "^5.0.0",
     "eslint": "^10.8.0",
     "eslint-plugin-react-hooks": "^7.0.1",

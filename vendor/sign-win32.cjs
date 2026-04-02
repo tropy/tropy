@@ -39,9 +39,9 @@ async function setupJsign() {
 }
 
 module.exports = async function sign(filePath) {
-  // To keep signature count low we sign only .exe and .node files
+  // To keep signature count low we sign only .exe, .node and .msix files
   let ext = extname(filePath)
-  if (!(ext === '.exe' || ext === '.node'))
+  if (!(ext === '.exe' || ext === '.node' || ext === '.msix'))
     return
 
   let jar = await setupJsign()
