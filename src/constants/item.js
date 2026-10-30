@@ -14,7 +14,6 @@ export default {
   RESTORE: 'item.restore',
   SPLIT: 'item.split',
   UPDATE: 'item.update',
-  PREVIEW: 'item.preview',
   PRINT: 'item.print',
 
   BULK: {
