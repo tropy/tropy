@@ -38,10 +38,10 @@ export class SelectionLayer extends Container {
 
     if (target instanceof Selection) {
       event.stopPropagation()
-      this.active = target
+      this.hovered = target
 
     } else {
-      this.active = null
+      this.hovered = null
     }
   }
 
@@ -101,8 +101,8 @@ export class Selection extends Graphics {
     return this.data === BLANK
   }
 
-  get isActive () {
-    return this === this.parent.active
+  get isHovered () {
+    return this === this.parent.hovered
   }
 
   destroy () {
@@ -113,7 +113,7 @@ export class Selection extends Graphics {
   update (
     scale = 1,
     data = this.data,
-    state = this.isActive ? 'active' : 'default'
+    state = this.isHovered ? 'hovered' : 'default'
   ) {
     this.clear()
 
@@ -154,11 +154,11 @@ export class SelectionOverlay extends Container {
     this.children[1].clear()
     this.children[0].clear()
 
-    if (this.active == null || this.parent == null) return
+    if (this.open == null || this.parent == null) return
 
     let scale = 1 / this.parent.scale.y
     let { bg } = this.parent
-    let points = outline(this.active)
+    let points = outline(this.open)
 
     this.children[1]
       .poly(points, true)
@@ -174,7 +174,7 @@ export class SelectionOverlay extends Container {
 
 
   sync ({ selection }) {
-    this.active = selection
+    this.open = selection
     this.children[0].clear()
     this.visible = (selection != null)
   }
