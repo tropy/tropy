@@ -14,6 +14,17 @@ export function getActiveTool ({ selection, tool }, { quicktool }) {
     return tool
 }
 
+export function getHandleMode (tool, alt = false) {
+  switch (tool) {
+    case ESPER.TOOL.ARROW:
+      return alt ? 'vertices' : 'box'
+    case ESPER.TOOL.SELECT:
+      return 'vertices'
+    default:
+      return null
+  }
+}
+
 export function constrain (pos, { left, top, bottom, right }) {
   pos.x = (restrict(pos.x, left, right))
   pos.y = (restrict(pos.y, top, bottom))

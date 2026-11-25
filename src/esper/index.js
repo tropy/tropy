@@ -102,10 +102,8 @@ export default class Esper extends EventEmitter {
       ...opts
     })
 
-    for (let name in ESPER.TOOL)
-      addCursorStyle(
-        this.app.renderer.events.cursorStyles,
-        ESPER.TOOL[name])
+    for (let name in SASS.ESPER.CURSOR)
+      addCursorStyle(this.app.renderer.events.cursorStyles, name)
 
     this.app.ticker.add(this.update)
     this.app.ticker.maxFPS = 60
@@ -398,6 +396,17 @@ export default class Esper extends EventEmitter {
   resume = () => {
     this.start()
     this.stop()
+  }
+
+  // Change cursor regardless of pointer event
+  refreshCursor () {
+    let { events } = this.app.renderer
+    let target = events.rootBoundary
+      .trackingData(events.pointer.pointerId)
+      .overTargets?.at(-1)
+
+    if (target != null)
+      events.setCursor(target.cursor)
   }
 
   start () {
@@ -762,6 +771,10 @@ export default class Esper extends EventEmitter {
       return this.emit(`zoom-${shift ? 'out' : 'in'}`, { x, y }, true)
     }
 
+    if (tool === ESPER.TOOL.ARROW || tool === ESPER.TOOL.SELECT)
+      this.emit('selection-activate',
+        (target instanceof Selection) ? target.data : null)
+
     target = this.photo
     target.cursor = `${tool}-active`
 
@@ -801,7 +814,7 @@ export default class Esper extends EventEmitter {
   handleDragStop = (event, wasCancelled) => {
     try {
       let { origin, target, tool } = this.drag.current
-      target.cursor = this.photo?.tool
+      target.cursor = this.photo?.defaultCursor
 
       if (wasCancelled) return
 
