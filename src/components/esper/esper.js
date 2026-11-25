@@ -252,7 +252,7 @@ export class Esper extends React.Component {
       this.props.photo?.pending === true
   }
 
-  get isSelectionActive () {
+  get isSelectionOpen () {
     return this.props.selection != null
   }
 
@@ -459,7 +459,7 @@ export class Esper extends React.Component {
     this.handleImageChange()
   }
 
-  handleSelectionActivate = (selection) => {
+  handleSelectionOpen = (selection) => {
     this.props.onSelect({
       photo: this.props.photo.id,
       item: this.props.photo.item,
@@ -469,7 +469,7 @@ export class Esper extends React.Component {
     this.handleToolChange(TOOL.ARROW)
   }
 
-  handleSelectionDeactivate = () => {
+  handleSelectionClose = () => {
     this.props.onSelect({
       photo: this.props.photo.id,
       item: this.props.photo.item
@@ -668,7 +668,7 @@ export class Esper extends React.Component {
         }
 
         this.props.onChange({
-          [this.isSelectionActive ? 'selection' : 'photo']: {
+          [this.isSelectionOpen ? 'selection' : 'photo']: {
             id: this.state.id,
             data
           }
@@ -725,7 +725,7 @@ export class Esper extends React.Component {
                 current={this.tool}
                 isDisabled={isDisabled}
                 isReadOnly={this.props.isReadOnly}
-                isSelectionActive={this.isSelectionActive}
+                isSelectionOpen={this.isSelectionOpen}
                 onChange={this.handleChange}/>
               <ToolGroup.Rotation
                 isDisabled={isDisabled || this.props.isReadOnly}
@@ -759,9 +759,9 @@ export class Esper extends React.Component {
             onPhotoError={this.handlePhotoError}
             onResize={this.handleResize}
             onResolutionChange={this.handleResolutionChange}
-            onSelectionActivate={this.handleSelectionActivate}
+            onSelectionOpen={this.handleSelectionOpen}
             onSelectionCreate={this.handleSelectionCreate}
-            onSelectionDeactivate={this.handleSelectionDeactivate}
+            onSelectionClose={this.handleSelectionClose}
             onSelectText={this.handleTextSelection}
             onTextureChange={this.handleTextureChange}
             onWheelPan={this.handleWheelPan}

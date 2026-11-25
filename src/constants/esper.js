@@ -36,7 +36,7 @@ export default {
         line: { color: 0x5c93e5, alpha: 1 },
         fill: { color: 0xcedef7, alpha: 0.4 }
       },
-      active: {
+      hovered: {
         line: { color: 0x5c93e5, alpha: 1 },
         fill: { color: 0xcedef7, alpha: 0.8 }
       },
