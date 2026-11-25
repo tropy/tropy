@@ -1,7 +1,9 @@
 import { Container, ColorMatrixFilter, Sprite, Rectangle } from 'pixi.js'
 import { AdjustmentFilter } from 'pixi-filters'
 import { SharpenFilter } from './filter/index.js'
-import { SelectionLayer, SelectionOverlay } from './selection.js'
+import {
+  SelectionHandles, SelectionLayer, SelectionOverlay
+} from './selection.js'
 import { TextLayer } from './text-layer.js'
 import { constrain, getActiveTool } from './util.js'
 import { getResolution } from '../dom.js'
@@ -53,6 +55,9 @@ export class Photo extends Container {
     this.selections = new SelectionLayer()
     this.addChild(this.selections)
 
+    this.handles = new SelectionHandles()
+    this.addChild(this.handles)
+
     this.overlay = new SelectionOverlay()
     this.addChild(this.overlay)
 
@@ -86,7 +91,15 @@ export class Photo extends Container {
 
   set tool (tool) {
     this.#tool = tool
-    this.cursor = tool
+    this.cursor = this.defaultCursor
+  }
+
+  get defaultCursor () {
+    let { visible, mode } = this.handles
+
+    return (visible && mode === 'vertices' && this.#tool === ESPER.TOOL.ARROW) ?
+      'vertex' :
+      this.#tool
   }
 
   getWidth (zoom = this.scale.y) {
@@ -269,14 +282,20 @@ export class Photo extends Container {
     this.#height = height
 
     this.selections.sync(props, state)
+    this.handles.sync(props, state)
     this.overlay.sync(props, state)
     this.tool = getActiveTool(props, state)
+
+    // Selections are event targets and need the cursor as well.
+    for (let selection of this.selections.children)
+      selection.cursor = (this.cursor === this.tool) ? null : this.cursor
     this.textLayer.sync(props, state)
   }
 
   update (dragState, textSelection) {
     if (this.selections.visible) {
       this.selections.update(dragState)
+      this.handles.update(dragState)
     }
 
     if (this.overlay.visible) {

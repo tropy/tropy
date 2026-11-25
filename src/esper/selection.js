@@ -1,7 +1,7 @@
 import { Container, Graphics, Polygon } from 'pixi.js'
 import { BLANK } from '../common/util.js'
 import { ESPER } from '../constants/index.js'
-import { getActiveTool, normalize } from './util.js'
+import { getActiveTool, getHandleMode, normalize } from './util.js'
 import { rectangle } from '../common/geometry.js'
 
 
@@ -181,5 +181,62 @@ export class SelectionOverlay extends Container {
 
   contains (point) {
     return this.children[0].containsPoint(point)
+  }
+}
+
+
+export class SelectionHandles extends Graphics {
+  constructor () {
+    super()
+    this.eventMode = 'none'
+    this.visible = false
+  }
+
+  sync (props, state) {
+    this.data = (props.selection == null && state.activeSelection != null) ?
+      props.selections.find(s => s.id === state.activeSelection) :
+      null
+
+    this.mode = getHandleMode(getActiveTool(props, state), state.alt)
+    this.visible = this.data != null && this.mode != null
+  }
+
+  update ({ selection, tool } = BLANK) {
+    this.clear()
+
+    let isLive =
+      tool === ESPER.TOOL.SELECT && selection.width && selection.height
+    let data = isLive ? normalize(selection) : this.data
+
+    this.visible = data != null && this.mode != null
+
+    if (!this.visible || this.parent == null) return
+
+    let scale = 1 / this.parent.scale.y
+    let { line, fill } = ESPER.COLOR.handle
+
+    if (this.mode === 'box') {
+      let box = rectangle(data)
+
+      this
+        .poly(box.flat(), true)
+        .stroke({ width: scale, ...line })
+
+      for (let [x, y] of box)
+        this
+          .square(x, y, ESPER.HANDLE.box * scale)
+          .fill(fill)
+          .stroke({ width: scale, ...line })
+
+    } else {
+      for (let [x, y] of data.polygon ?? rectangle(data))
+        this
+          .square(x, y, ESPER.HANDLE.vertex * scale)
+          .fill(line)
+    }
+  }
+
+  square (x, y, size) {
+    return this.rect(x - size / 2, y - size / 2, size, size)
   }
 }

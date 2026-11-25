@@ -183,6 +183,12 @@ const ESPER = {
       x: 7,
       y: 7
     },
+    vertex: {
+      default: 'ghost',
+      active: 'ghost',
+      x: 8,
+      y: 8
+    },
     zoomIn: {
       default: 'zoom-in',
       active: 'zoom-in',

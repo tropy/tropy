@@ -12,6 +12,7 @@ export const EsperView = React.forwardRef(({
   onSelectionOpen,
   onSelectionCreate,
   onSelectionClose,
+  onSelectionActivate,
   onSelectText,
   onTextureChange,
   onWheelPan,
@@ -48,6 +49,7 @@ export const EsperView = React.forwardRef(({
       .on('selection-open', onSelectionOpen)
       .on('selection-create', onSelectionCreate)
       .on('selection-close', onSelectionClose)
+      .on('selection-activate', onSelectionActivate)
       .on('select-text', onSelectText)
       .on('texture-change', onTextureChange)
       .on('wheel-pan', onWheelPan)
@@ -62,6 +64,7 @@ export const EsperView = React.forwardRef(({
         .off('selection-open', onSelectionOpen)
         .off('selection-create', onSelectionCreate)
         .off('selection-close', onSelectionClose)
+        .off('selection-activate', onSelectionActivate)
         .off('select-text', onSelectText)
         .off('texture-change', onTextureChange)
         .off('wheel-pan', onWheelPan)
@@ -76,6 +79,7 @@ export const EsperView = React.forwardRef(({
     onSelectionOpen,
     onSelectionCreate,
     onSelectionClose,
+    onSelectionActivate,
     onSelectText,
     onTextureChange,
     onWheelPan,
