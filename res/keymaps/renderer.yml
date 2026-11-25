@@ -31,6 +31,9 @@ linux: &linux
     panel:
       - p
     quicktool: Space
+    arrow: a
+    selection: s
+    clear: Escape
     rotateLeft:
       - CmdOrCtrl+[
       - CmdOrCtrl+Alt+[
