@@ -67,7 +67,23 @@ module.exports = async function sign(filePath) {
   if (!(ext === '.exe' || ext === '.node'))
     return
 
-  await exec(
-    `${codeSignTool} sign ${params} -input_file_path="${filePath}"`,
-    { cwd })
+  let output
+
+  try {
+    let { stdout, stderr } = await exec(
+      `${codeSignTool} sign ${params} -input_file_path="${filePath}"`,
+      { cwd })
+
+    output = `${stdout}${stderr}`
+
+  } catch (err) {
+    // The error message can include the credentials,
+    // so we don't print it directly!
+    throw new Error(
+      `failed to sign ${filePath}: ${err.stdout}${err.stderr}`.trim())
+  }
+
+  // CodeSignTool exits with 0 even if signing failed
+  if (/Error|Exception|Missing required option/.test(output))
+    throw new Error(`failed to sign ${filePath}: ${output}`.trim())
 }
