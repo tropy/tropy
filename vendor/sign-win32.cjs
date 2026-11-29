@@ -2,9 +2,8 @@ const { promisify } = require('node:util')
 const ChildProcess = require('node:child_process')
 const { existsSync } = require('node:fs')
 const { chmod, mkdir, rm, writeFile } = require('node:fs/promises')
-const { dirname, extname, join, resolve } = require('node:path')
+const { dirname, extname, join } = require('node:path')
 const { env, platform } = require('node:process')
-const { fileURLToPath } = require('node:url')
 
 const exec = promisify(ChildProcess.exec)
 
@@ -28,9 +27,9 @@ async function setupCodeSignTool(force = false) {
   let exe = join(dir, `CodeSignTool.${platform === 'win32' ? 'bat' : 'sh'}`)
 
   if (force) {
-    rm(dir, { recursive: true })
+    await rm(dir, { recursive: true })
   }
-  mkdir(dir, { recursive: true })
+  await mkdir(dir, { recursive: true })
 
   if (!existsSync(zip)) {
     await downloadCodeSignTool(zip)
@@ -51,6 +50,11 @@ async function setupCodeSignTool(force = false) {
 }
 
 module.exports = async function sign(filePath) {
+  // To keep signature count low we sign only .exe and .node files
+  let ext = extname(filePath)
+  if (!(ext === '.exe' || ext === '.node'))
+    return
+
   let codeSignTool = await setupCodeSignTool()
   let cwd = dirname(codeSignTool)
 
@@ -61,11 +65,6 @@ module.exports = async function sign(filePath) {
     `-totp_secret="${env.SIGN_TOTP}"`,
     '-override=true'
   ].join(' ')
-
-  // To keep signature count low we sign only .exe and .node files
-  let ext = extname(filePath)
-  if (!(ext === '.exe' || ext === '.node'))
-    return
 
   let output
 
