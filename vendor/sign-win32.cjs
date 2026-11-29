@@ -1,52 +1,41 @@
+const { createHash } = require('node:crypto')
 const { promisify } = require('node:util')
 const ChildProcess = require('node:child_process')
 const { existsSync } = require('node:fs')
-const { chmod, mkdir, rm, writeFile } = require('node:fs/promises')
-const { dirname, extname, join } = require('node:path')
-const { env, platform } = require('node:process')
+const { mkdir, writeFile } = require('node:fs/promises')
+const { extname, join } = require('node:path')
+const { env } = require('node:process')
 
-const exec = promisify(ChildProcess.exec)
+const execFile = promisify(ChildProcess.execFile)
 
-async function downloadCodeSignTool(target) {
-  let url = (platform === 'win32') ?
-    'https://www.ssl.com/download/codesigntool-for-windows/' :
-    'https://www.ssl.com/download/codesigntool-for-linux-and-macos/'
+const JSIGN_VERSION = '7.6'
+const JSIGN_SHA256 =
+  '6cf58aa080e7ff82656f320cff8d4a3bff30408df8766806dcba3740dd839fa5'
 
-  console.log('Fetching CodeSignTool ...')
-  let res = await fetch(url)
-  if (res.status !== 200) {
-    throw new Error(`download failed: ${res.status}`)
+async function setupJsign() {
+  let dir = join(__dirname, 'jsign')
+  let jar = join(dir, `jsign-${JSIGN_VERSION}.jar`)
+
+  if (!existsSync(jar)) {
+    console.log(`Fetching jsign ${JSIGN_VERSION} ...`)
+
+    let res = await fetch(
+      `https://github.com/ebourg/jsign/releases/download/${JSIGN_VERSION}/jsign-${JSIGN_VERSION}.jar`)
+
+    if (!res.ok)
+      throw new Error(`jsign download failed: ${res.status}`)
+
+    let data = Buffer.from(await res.arrayBuffer())
+    let sha256 = createHash('sha256').update(data).digest('hex')
+
+    if (sha256 !== JSIGN_SHA256)
+      throw new Error(`jsign checksum mismatch: ${sha256}`)
+
+    await mkdir(dir, { recursive: true })
+    await writeFile(jar, data)
   }
 
-  await writeFile(target, Buffer.from(await res.arrayBuffer()))
-}
-
-async function setupCodeSignTool(force = false) {
-  let dir = join(__dirname, 'code-sign-tool', platform)
-  let zip = join(dir, 'CodeSignTool.zip')
-  let exe = join(dir, `CodeSignTool.${platform === 'win32' ? 'bat' : 'sh'}`)
-
-  if (force) {
-    await rm(dir, { recursive: true })
-  }
-  await mkdir(dir, { recursive: true })
-
-  if (!existsSync(zip)) {
-    await downloadCodeSignTool(zip)
-  }
-
-  if (!existsSync(exe)) {
-    if (platform === 'win32')
-      ChildProcess.execFileSync(join(env.SystemRoot, 'System32', 'tar.exe'), ['-xf', zip, '-C', dir])
-    else
-      ChildProcess.execFileSync('unzip', ['-oq', zip, '-d', dir])
-  }
-
-  if (platform !== 'win32') {
-    await chmod(exe, 0o755)
-  }
-
-  return exe
+  return jar
 }
 
 module.exports = async function sign(filePath) {
@@ -55,34 +44,32 @@ module.exports = async function sign(filePath) {
   if (!(ext === '.exe' || ext === '.node'))
     return
 
-  let codeSignTool = await setupCodeSignTool()
-  let cwd = dirname(codeSignTool)
-
-  let params = [
-    `-credential_id="${env.SIGN_CRED}"`,
-    `-username="${env.SIGN_USER}"`,
-    `-password="${env.SIGN_PASS}"`,
-    `-totp_secret="${env.SIGN_TOTP}"`,
-    '-override=true'
-  ].join(' ')
-
-  let output
+  let jar = await setupJsign()
 
   try {
-    let { stdout, stderr } = await exec(
-      `${codeSignTool} sign ${params} -input_file_path="${filePath}"`,
-      { cwd })
-
-    output = `${stdout}${stderr}`
+    // Jsign reads the passwords from the environment,
+    // so they don't show up on the command line.
+    await execFile('java', [
+      '-jar', jar,
+      '--storetype', 'ESIGNER',
+      '--storepass', 'env:WIN_SIGN_STOREPASS',
+      '--alias', env.WIN_SIGN_CRED,
+      '--keypass', 'env:WIN_SIGN_TOTP',
+      '--tsaurl', 'http://ts.ssl.com',
+      '--tsmode', 'RFC3161',
+      filePath
+    ], {
+      env: {
+        ...env,
+        WIN_SIGN_STOREPASS: `${env.WIN_SIGN_USER}|${env.WIN_SIGN_PASS}`
+      }
+    })
 
   } catch (err) {
-    // The error message can include the credentials,
-    // so we don't print it directly!
-    throw new Error(
-      `failed to sign ${filePath}: ${err.stdout}${err.stderr}`.trim())
+    // The error message includes the command line with the credential id,
+    // so we report only the output (or the exit code) of jsign.
+    throw new Error(`failed to sign ${filePath}: ${
+      `${err.stdout}${err.stderr}`.trim() || err.code
+    }`)
   }
-
-  // CodeSignTool exits with 0 even if signing failed
-  if (/Error|Exception|Missing required option/.test(output))
-    throw new Error(`failed to sign ${filePath}: ${output}`.trim())
 }

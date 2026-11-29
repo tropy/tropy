@@ -11,7 +11,7 @@ db/*.db
 scripts/appimagetool-*
 scripts/appimage-runtime-*
 scripts/stats.js
-vendor/code-sign-tool
+vendor/jsign
 vendor/sharp
 vendor/sqlite3/sqlite-autoconf-*.tar.gz
 TODO

@@ -144,6 +144,13 @@ jobs:
           NOTARY_KEY: ${{ secrets.APPLE_API_KEY }}
           NOTARY_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
 
+      - name: Setup Java for code signing
+        if: runner.os == 'Windows'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
       - name: Create production build
         run: npm run build -- --arch ${{ matrix.arch }}
         env:
