@@ -82,6 +82,13 @@ program
         mergeMacSigningOptions(opts, args)
       }
 
+      if (opts.platform === 'win32' && process.env.SIGN_CRED) {
+        opts.windowsSign = {
+          hookModulePath: join(ROOT, 'vendor', 'sign-win32.cjs')
+        }
+        say('will attempt code-signing')
+      }
+
       let [dest] = await packager(opts)
 
       switch (opts.platform) {
@@ -121,6 +128,7 @@ program
     } catch (err) {
       error(err)
       console.error(err.stack)
+      process.exitCode = 1
     }
   })
 
