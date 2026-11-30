@@ -10,6 +10,9 @@ export {
 export {
   setCustomNativeDragPreview
 } from '#pdnd/public-utils/element/custom-native-drag-preview/set-custom-native-drag-preview.js'
+export {
+  getElementFromPointWithoutHoneypot
+} from '#pdnd/honey-pot-fix/get-element-from-point-without-honey-pot.js'
 
 export const isAppDrag = ({ types }) =>
   types.includes('application/vnd.pdnd')
