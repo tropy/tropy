@@ -4,7 +4,8 @@ import { restrict } from '../common/util.js'
 
 export {
   draggable,
-  dropTargetForElements
+  dropTargetForElements,
+  monitorForElements
 } from '#pdnd/adapter/element-adapter.js'
 export {
   setCustomNativeDragPreview
