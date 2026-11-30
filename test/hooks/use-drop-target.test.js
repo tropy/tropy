@@ -92,13 +92,43 @@ describe('useDropTarget', () => {
     expect(onDrop.mock.callCount()).to.equal(0)
   })
 
+  it('reports the input when the drag enters', () => {
+    let onDrag = mock.fn()
+    let { container } = render(
+      <div>
+        <Source data={{ type: 'items' }}/>
+        <Target name="target" onDrag={onDrag}/>
+      </div>
+    )
+
+    let fire = (type, selector) => {
+      act(() => {
+        container.querySelector(selector).dispatchEvent(
+          new DragEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientY: 7,
+            dataTransfer: new DataTransfer()
+          }))
+      })
+    }
+
+    fire('dragstart', '.source')
+    fire('dragenter', '.target')
+
+    expect(container.querySelector('.target')).to.have.class('over')
+    expect(onDrag.mock.calls[0].arguments[1].input.clientY).to.equal(7)
+
+    fire('dragend', '.source')
+  })
+
   // As on macOS: the modifier keys only on dragover.
   it('drops with the drop effect of the last dragover', () => {
     let onDrop = mock.fn()
     let dnd = setup({ type: 'items' }, (
       <Target
         name="target"
-        getDropEffect={(data, { altKey }) => altKey ? 'copy' : 'move'}
+        getDropEffect={(_, { altKey }) => altKey ? 'copy' : 'move'}
         onDrop={onDrop}/>
     ))
 
