@@ -37,8 +37,9 @@ export function useDropTarget ({
       canDrop: ({ source }) => handleCanDrop(source.data),
       getDropEffect: ({ input, source }) =>
         handleDropEffect(source.data, input),
-      onDragEnter: () => {
+      onDragEnter: ({ location, source }) => {
         setIsOver(true)
+        handleDrag(source.data, location.current.input)
       },
       onDrag: ({ location, source }) => {
         handleDrag(source.data, location.current.input)
