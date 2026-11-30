@@ -52,7 +52,7 @@ export const MetadataField = React.memo(({
   })
 
   let [{ isOver }, drop] = useDropTarget({
-    accept: 'field',
+    accept: ['field'],
     canCopy: true,
     isDisabled: isDragDisabled || isReadOnly,
     canDrop: (data) => data.id === id && data.property !== property,

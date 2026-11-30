@@ -51,7 +51,7 @@ export const SelectionGrid = memo(({
       preview: (data) => <PhotoDragPreview item={data} size={size}/>,
 
       sort: {
-        accept: 'selection',
+        accept: ['selection'],
         canSort: (data) => data.photo === photo.id,
         onSort: (order) => onSort({ photo: photo.id, selections: order })
       }

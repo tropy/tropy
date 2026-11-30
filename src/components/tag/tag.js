@@ -50,7 +50,7 @@ export const Tag = React.memo(({
   let isDropDisabled = isReadOnly || isSelected || onDropItems == null
 
   let [{ isOver }, drop] = useDropTarget({
-    accept: 'items',
+    accept: ['items'],
     isDisabled: isDropDisabled,
     onDrop: ({ items }) => {
       onDropItems({

@@ -33,7 +33,7 @@ export function useDropTarget ({
 
   let handleCanDrop = useEvent((data) =>
     !isDisabled &&
-    [accept].flat().includes(data.type) &&
+    accept.includes(data.type) &&
     (canDrop == null || canDrop(data)))
 
   let handleDrag = useEvent((data, input) => {
