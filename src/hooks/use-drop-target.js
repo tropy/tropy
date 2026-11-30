@@ -1,11 +1,29 @@
 import { useEffect, useState } from 'react'
 import { useEvent } from './use-event.js'
-import { dropTargetForElements } from '../components/dnd.js'
+import { dropTargetForElements, monitorForElements } from '../components/dnd.js'
+import { darwin, linux } from '../common/os.js'
+
+const isCopy = (input) =>
+  input != null && (darwin ? input.altKey : input.ctrlKey)
+
+// Workaround: On Wayland Chromium reports no modifier keys
+// while dragging. So on Linux we record the modifiers on dragstart.
+let initial = null
+
+if (linux)
+  monitorForElements({
+    onGenerateDragPreview: ({ location }) => {
+      initial = location.initial.input
+    },
+    onDrop: () => {
+      initial = null
+    }
+  })
 
 export function useDropTarget ({
   accept,
+  canCopy = false,
   canDrop,
-  getDropEffect,
   isDisabled = false,
   onDrag,
   onDrop
@@ -17,9 +35,6 @@ export function useDropTarget ({
     !isDisabled &&
     [accept].flat().includes(data.type) &&
     (canDrop == null || canDrop(data)))
-
-  let handleDropEffect = useEvent((data, input) =>
-    getDropEffect?.(data, input) ?? 'move')
 
   let handleDrag = useEvent((data, input) => {
     onDrag?.(data, { input })
@@ -35,8 +50,8 @@ export function useDropTarget ({
     return dropTargetForElements({
       element,
       canDrop: ({ source }) => handleCanDrop(source.data),
-      getDropEffect: ({ input, source }) =>
-        handleDropEffect(source.data, input),
+      getDropEffect: ({ input }) =>
+        (canCopy && (isCopy(input) || isCopy(initial))) ? 'copy' : 'move',
       onDragEnter: ({ location, source }) => {
         setIsOver(true)
         handleDrag(source.data, location.current.input)
@@ -57,7 +72,7 @@ export function useDropTarget ({
           })
       }
     })
-  }, [element, handleCanDrop, handleDropEffect, handleDrag, handleDrop])
+  }, [element, canCopy, handleCanDrop, handleDrag, handleDrop])
 
   return [{ isOver }, setElement]
 }

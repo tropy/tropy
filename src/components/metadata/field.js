@@ -35,7 +35,7 @@ export const MetadataField = React.memo(({
   let isStatic = onChange == null
 
   // A value drags onto another field of the same subjects:
-  // moved, or copied with Alt.
+  // moved, or copied (see useDropTarget).
   let isDragDisabled = isDisabled || isStatic || isEditing
 
   let [, drag] = useDragSource({
@@ -53,9 +53,9 @@ export const MetadataField = React.memo(({
 
   let [{ isOver }, drop] = useDropTarget({
     accept: 'field',
+    canCopy: true,
     isDisabled: isDragDisabled || isReadOnly,
     canDrop: (data) => data.id === id && data.property !== property,
-    getDropEffect: (data, { altKey }) => altKey ? 'copy' : 'move',
     onDrop: (data, { dropEffect }) => {
       // TODO handle copy/move across different items
       dispatch(actions.copy({
