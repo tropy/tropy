@@ -254,7 +254,8 @@ mod.item = {
       db.each(sql`
         SELECT id, list_id AS list
           FROM list_items
-          ${where('id')}`,
+          ${where('id')}
+          ${(ids != null) ? sql`AND` : sql`WHERE`} deleted IS NULL`,
       ({ id, list }) => {
         if (id in items) items[id].lists.push(list)
         else items[id] = skel(id, [list])
@@ -421,21 +422,25 @@ mod.item = {
             WHERE list_id ${IN(lists)}
               AND li.id ${IN(items)}
               AND deleted IS NULL
-            GROUP BY list_id`)
+            GROUP BY list_id
+        ON CONFLICT (list_id, id) DO
+          UPDATE SET deleted = NULL
+          WHERE deleted IS NOT NULL`)
     },
 
     async remove (db, id, lists) {
       return db.run(sql`
-        DELETE FROM list_items
-          WHERE id = ${id}
-            AND list_id ${IN(lists)}`)
+        UPDATE list_items
+          SET deleted = datetime('now')
+          WHERE id = ${id} AND list_id ${IN(lists)}`)
     },
 
     async copy (db, { source, target }) {
-      return db.run(`
+      return db.run(sql`
         INSERT INTO list_items (list_id, id, position, added)
-          SELECT list_id, ? AS id, position, added
-            FROM list_items WHERE id = ?`, [target, source])
+          SELECT list_id, ${target} AS id, position, added
+            FROM list_items
+            WHERE id = ${source} AND deleted IS NULL`)
     }
   }
 }

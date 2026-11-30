@@ -1,7 +1,7 @@
 import { LIST } from '../constants/index.js'
 import { into, select, update } from '../common/query.js'
 import sql from '../common/sql.js'
-import { pick, remove, toId } from '../common/util.js'
+import { pick, toId } from '../common/util.js'
 
 async function itemsRestore (db, id, items) {
   return db.run(
@@ -87,27 +87,15 @@ export default {
 
   items: {
     async add (db, id, items) {
-      let dupes = await db.all(
-        ...select('id', 'deleted')
-          .from('list_items')
-          .where({ list_id: id, id: items }))
-
-      let restores = dupes.filter(r => r.deleted).map(toId)
-      if (restores.length > 0) {
-        await itemsRestore(db, id, restores)
-      }
-
-      items = remove(items, ...dupes.map(toId))
-
-      let res = (items.length === 0) ?
-          { changes: restores.length } :
-        await db.run(sql`
-          INSERT INTO list_items (list_id, id)
-            SELECT ${id}, value FROM json_each(${items})`)
+      let rows = await db.all(sql`
+        INSERT INTO list_items (list_id, id)
+          SELECT ${id}, value FROM json_each(${items}) WHERE true
+        ON CONFLICT (list_id, id) DO
+          UPDATE SET deleted = NULL WHERE deleted IS NOT NULL
+        RETURNING id`)
 
       return {
-        ...res,
-        items: [...items, ...restores]
+        items: rows.map(toId)
       }
     },
 

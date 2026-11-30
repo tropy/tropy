@@ -33,6 +33,7 @@ export class Merge extends Command {
 
     return {
       ...item,
+      lists: [...item.lists, ...m.lists],
       photos: [...item.photos, ...m.photos],
       tags: [...item.tags, ...m.tags]
     }

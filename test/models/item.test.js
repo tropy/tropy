@@ -251,6 +251,57 @@ describe('models/item', () => {
     })
   })
 
+  // Removing items from a list keeps their rows (soft delete).
+  describe('when removed from a list', () => {
+    let db, a, b, lid
+
+    beforeEach(async () => {
+      db = tpy.current.db
+      a = (await item.create(db, TEMPLATE)).id
+      b = (await item.create(db, TEMPLATE)).id
+      lid = (await list.create(db, { name: `List ${a}` })).id
+
+      await list.items.add(db, lid, [a, b])
+      await list.items.remove(db, lid, [a])
+    })
+
+    let listed = async () => (await item.list(db, lid, {})).items
+
+    it('loads without the list', async () => {
+      expect((await item.load(db, [a]))[a].lists).to.eql([])
+    })
+
+    it('duplicates without the list', async () => {
+      expect((await item.dup(db, a)).lists).to.eql([])
+    })
+
+    it('adds again in the old position', async () => {
+      await db.run(
+        'UPDATE list_items SET added = ? WHERE id = ?', '2026-01-01', a)
+
+      let c = (await item.create(db, TEMPLATE)).id
+
+      expect((await list.items.add(db, lid, [a, b, c])).items)
+        .to.have.members([a, c])
+      expect(await listed()).to.eql([a, b, c])
+    })
+
+    it('merges into the list of the other item', async () => {
+      let items = await item.load(db, [a, b])
+      let m = await item.merge(db, items[a], [items[b]], {})
+
+      expect(m.lists).to.eql([lid])
+      expect(await listed()).to.eql([a])
+
+      // Undo the merge, then the removal.
+      await item.split(db, a, [items[b]], {}, m.lists, m.tags)
+      expect(await listed()).to.eql([b])
+
+      await list.items.restore(db, lid, [a])
+      expect(await listed()).to.have.members([a, b])
+    })
+  })
+
   describe('prune', () => {
     it('destroys items trashed before since, or all if none', async () => {
       let db = tpy.current.db
