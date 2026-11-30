@@ -4,6 +4,7 @@ import {
   draggable,
   dropTargetForElements,
   getDropPosition,
+  getElementFromPointWithoutHoneypot,
   isNoopMove
 } from '../components/dnd.js'
 import { renderDragImage } from '../components/drag-image-portal.js'
@@ -91,8 +92,10 @@ export function useSequenceDragDrop (seq, {
   // Where a drag at the input would drop: { id, position }
   // (position: on, before, after, or end, past the last leaf),
   // or null.
+  // Pragmatic's honey pot covers the point where the drag began.
   let targetAt = useEvent(({ clientX, clientY }, data) => {
-    let leaf = leafOf(document.elementFromPoint(clientX, clientY))
+    let leaf = leafOf(
+      getElementFromPointWithoutHoneypot({ x: clientX, y: clientY }))
     let id = idOf(leaf)
 
     if (id == null) {

@@ -178,6 +178,21 @@ describe('useSequenceDragDrop', () => {
       expect(onSort.mock.calls).to.be.empty
     })
 
+    // Pragmatic's honey pot covers the point where the drag began.
+    it('finds the leaf under the honey pot', async () => {
+      let onSort = mock.fn()
+      let dnd = setup(sorting(onSort))
+
+      dnd.drag(0)
+      await dnd.hover(1)
+      await dnd.hover(0)
+      expect(document.querySelector('[data-pdnd-honey-pot]')).to.exist
+      expect(dnd.leaves[2]).not.to.have.class('after')
+
+      await dnd.drop()
+      expect(onSort.mock.calls).to.be.empty
+    })
+
     it('ignores other types past the last leaf', async () => {
       let getOrder = mock.fn(() => seq)
       let dnd = setup({
