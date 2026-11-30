@@ -20,8 +20,14 @@
     }
 
     .drag-preview.metadata-field :is(&) {
+      display: flex;
+      align-items: center;
       line-height: $metadata-line-height;
       padding-left: calc($metadata-gutter / 2);
+    }
+
+    .drag-preview.metadata-field.mixed :is(&) {
+      @extend %mixed-indicator;
     }
   }
 
