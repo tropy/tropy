@@ -19,7 +19,7 @@ describe('useDropTarget', () => {
 
   let Target = ({ name, children, ...props }) => {
     let [{ isOver }, drop] = useDropTarget({
-      accept: 'items',
+      accept: ['items'],
       onDrop: () => {},
       ...props
     })

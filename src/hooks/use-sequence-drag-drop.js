@@ -56,7 +56,7 @@ export function useSequenceDragDrop (seq, {
   let pressed = useRef(null)
 
   let isTarget = !isDisabled &&
-    [accept, sort?.accept ?? []].flat().length > 0
+    (accept.length > 0 || sort?.accept.length > 0)
 
   useEffect(() => {
     if (container == null) return
@@ -77,12 +77,15 @@ export function useSequenceDragDrop (seq, {
     sort.getOrder?.(data) ?? seq
 
   let isDroppable = (data, id) =>
-    [accept].flat().includes(data.type) &&
+    accept.includes(data.type) &&
     (canDrop == null || canDrop(data, id))
 
+  // Checked before getOrder, which may assume an accepted type.
+  let sortAccepts = (data) =>
+    sort != null && sort.accept.includes(data.type)
+
   let isSortable = (data, id) =>
-    sort != null &&
-    [sort.accept].flat().includes(data.type) &&
+    sortAccepts(data) &&
     (sort.canSort == null || sort.canSort(data, id))
 
   // Where a drag at the input would drop: { id, position }
@@ -93,7 +96,7 @@ export function useSequenceDragDrop (seq, {
     let id = idOf(leaf)
 
     if (id == null) {
-      if (leaf != null || sort == null) return null
+      if (leaf != null || !sortAccepts(data)) return null
 
       let last = getOrder(data).at(-1)
       return (last != null && last !== data.id && isSortable(data, last))

@@ -88,7 +88,7 @@ describe('useSequenceDragDrop', () => {
 
   let options = (props) => ({
     getData: (id) => (id === 3) ? null : { type: 'test', id },
-    accept: 'test',
+    accept: ['test'],
     canDrop: (data, id) => id !== data.id,
     ...props
   })
@@ -139,7 +139,7 @@ describe('useSequenceDragDrop', () => {
   describe('sorting', () => {
     let sorting = (onSort) => ({
       getData: (id) => ({ type: 'test', id }),
-      sort: { accept: 'test', onSort }
+      sort: { accept: ['test'], onSort }
     })
 
     it('sorts before or after a leaf', async () => {
@@ -176,6 +176,19 @@ describe('useSequenceDragDrop', () => {
 
       await dnd.drop()
       expect(onSort.mock.calls).to.be.empty
+    })
+
+    it('ignores other types past the last leaf', async () => {
+      let getOrder = mock.fn(() => seq)
+      let dnd = setup({
+        getData: (id) => ({ type: 'other', id }),
+        sort: { accept: ['test'], getOrder, onSort: mock.fn() }
+      })
+
+      dnd.drag(0)
+      await dnd.hover()
+      expect(getOrder.mock.calls).to.be.empty
+      expect(dnd.leaves[2]).not.to.have.class('after')
     })
   })
 })

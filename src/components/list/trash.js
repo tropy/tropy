@@ -13,7 +13,7 @@ export const TrashListNode = React.memo(({
 }) => {
 
   let [{ isOver }, drop] = useDropTarget({
-    accept: 'items',
+    accept: ['items'],
     onDrop: ({ items }) => onDropItems(items)
   })
 

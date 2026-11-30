@@ -277,7 +277,7 @@ export function usePhotoIterator ({
       <PhotoDragPreview item={data} size={isGrid ? size : SASS.ICON.SIZE}/>,
 
     sort: {
-      accept: isGrid ? 'photo' : ['photo', 'selection'],
+      accept: isGrid ? ['photo'] : ['photo', 'selection'],
 
       canSort: (data, id) =>
         (data.type === 'photo')

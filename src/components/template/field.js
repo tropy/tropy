@@ -44,7 +44,7 @@ export const TemplateField = ({
   })
 
   let [, drop] = useDropTarget({
-    accept: 'template.field',
+    accept: ['template.field'],
     isDisabled: !isDragAndDropEnabled,
     onDrag: (data, { input: { clientY } }) => {
       if (data.field === field || !container.current)
