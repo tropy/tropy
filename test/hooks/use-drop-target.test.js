@@ -2,6 +2,7 @@ import { mock } from 'node:test'
 import { useEffect, useRef } from 'react'
 import { act } from '@testing-library/react'
 import { render } from '../support/react.js'
+import { darwin } from '#tropy/common/os.js'
 import { draggable } from '#tropy/components/dnd.js'
 import { useDropTarget } from '#tropy/hooks/use-drop-target.js'
 
@@ -128,11 +129,11 @@ describe('useDropTarget', () => {
     let dnd = setup({ type: 'items' }, (
       <Target
         name="target"
-        getDropEffect={(_, { altKey }) => altKey ? 'copy' : 'move'}
+        canCopy
         onDrop={onDrop}/>
     ))
 
-    dnd.drop('.target', { altKey: true })
+    dnd.drop('.target', darwin ? { altKey: true } : { ctrlKey: true })
     expect(onDrop.mock.calls[0].arguments[1].dropEffect).to.equal('copy')
   })
 })
