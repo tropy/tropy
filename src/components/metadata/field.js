@@ -47,7 +47,8 @@ export const MetadataField = React.memo(({
       property,
       value: auto(text, type)
     }),
-    preview: (data) => <FieldDragPreview item={data}/>
+    preview: (data) => <FieldDragPreview item={data}/>,
+    previewOffset: 'grab'
   })
 
   let [{ isOver }, drop] = useDropTarget({
