@@ -1,6 +1,7 @@
 import { mock } from 'node:test'
-import { act, fireEvent, waitFor } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import { render, withStore } from '../../support/react.js'
+import { fakeResizeObserver } from '../../support/dom.js'
 import { emit } from '#tropy/dom.js'
 import { KeyMap } from '#tropy/keymap.js'
 import { PhotoList } from '#tropy/components/photo/list.js'
@@ -92,6 +93,14 @@ describe('PhotoList', () => {
   describe('when dragging photos', () => {
     let dataTransfer
 
+    beforeEach(() => {
+      fakeResizeObserver.enable()
+    })
+
+    afterEach(() => {
+      fakeResizeObserver.reset()
+    })
+
     let frame = () =>
       act(() => new Promise(resolve => requestAnimationFrame(resolve)))
 
@@ -135,12 +144,11 @@ describe('PhotoList', () => {
     }
 
     // Measured: all rows are rendered, with space after them.
-    let renderAll = async (store, rows) => {
+    let renderAll = (store, rows) => {
       let result = render(<PhotoList/>, withStore(store))
-      result.$('.scroll-container').style.height = '200px'
-      await waitFor(() => {
-        expect(result.$$('li.photo, li.selection')).to.have.length(rows)
-      })
+      fakeResizeObserver.resize(
+        result.$('.scroll-container'), { height: '200px' })
+      expect(result.$$('li.photo, li.selection')).to.have.length(rows)
       return result
     }
 
