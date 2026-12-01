@@ -4,7 +4,7 @@ import { PROJECT, ITEM } from '../constants/index.js'
 const init = {
   name: '',
   optimize: {
-    onImport: true,
+    onImport: false,
     quality: 0.8
   }
 }
