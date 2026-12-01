@@ -19,6 +19,7 @@ import {
   selectPhotoSequence
 } from '../../slices/nav/selectors.js'
 import * as act from '../../actions/index.js'
+import { usePhotoPreview } from './use-photo-preview.js'
 
 // The photo list container logic shared by list and grid:
 // selects the photos, the current photo and selection,
@@ -35,6 +36,7 @@ export function usePhotoIterator ({
   size
 }) {
   let dispatch = useDispatch()
+  let preview = usePhotoPreview()
   let scroll = useRef()
 
   // Navigation: a Cursor with Scroll's layout over the ids.
@@ -193,13 +195,6 @@ export function usePhotoIterator ({
 
     if (photo != null)
       dispatch(act.photo.extract({ id: photo.id, selection }, meta))
-  }
-
-  let preview = (el) => {
-    let { photo } = resolve(el)
-
-    if (photo != null)
-      dispatch(act.item.preview({ id: photo.item, photos: [photo.id] }))
   }
 
   let consolidate = useEvent((photo) => {
