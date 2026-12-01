@@ -202,7 +202,6 @@ $form-level-shades: (
 // Badge
 $badge-color:   --scheme(var(--light-0), var(--dark-10));
 $badge-bg:      --scheme(var(--red),     var(--red));
-$badge-opacity: --scheme(0.8,            0.64);
 
 // Drop target
 $drop-target-color: --scheme(alpha(var(--primary), 30%), alpha(var(--primary), 35%));
@@ -492,10 +491,6 @@ $transcription-metadata-active-bg:       --scheme(shade(var(--light-1), 14%), va
 $transcription-metadata-focus-color:     --scheme(var(--light-0),             var(--primary-light));
 $transcription-metadata-focus-bg:        --scheme(var(--primary),             var(--primary));
 $transcription-metadata-separator-color: --scheme(shade(var(--light-1), 14%), alpha(var(--dark-0), 80%));
-
-// Drag preview
-$drag-preview-opacity:           --scheme(0.6, 0.64);
-$drag-preview-thumbnail-opacity: --scheme(0.8, 0.65);
 
 // Thumbnail
 $thumbnail-color: --scheme(alpha(var(--light-6), 50%), alpha(var(--dark-7), 50%));

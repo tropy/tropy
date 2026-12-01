@@ -4,11 +4,10 @@
 // Drag Previews
 // --------------------------------------------------
 
-// Rendered for a native drag image (DragImagePortal).
+// Rendered for a native drag image (Pragmatic DnD).
+// Opacity is handled by each platform.
 .drag-preview {
   .drag-preview-container {
-    opacity: $drag-preview-opacity;
-
     .drag-preview.node :is(&) {
       display: flex;
       align-items: center;
@@ -40,8 +39,6 @@
   }
 
   .thumbnail {
-    opacity: $drag-preview-thumbnail-opacity;
-
     [class*="90"],
     [class*="270"] {
       img {
