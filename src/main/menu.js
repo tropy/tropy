@@ -589,6 +589,10 @@ Menu.ItemConditions = {
     return !!project?.isManaged && !project.isReadOnly
   },
 
+  isFrameless ({ app }) {
+    return app.state.frameless
+  },
+
   isProjectOpen ({ app, win }) {
     return app.pm.has(win)
   },
