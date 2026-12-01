@@ -1,19 +1,31 @@
 @use "../abstracts/config" as *;
 
 //
-// Fake window controls
+// Window controls
 // --------------------------------------------------
+
+// The titlebar space taken by the native window controls overlay (overlay-*)
+// and by the overlay plus our own controls (window-controls-*):
+// the app icon and menu on the left on Windows, the menu on the right on Linux.
+:root.frameless:not(.is-full-screen) {
+  --overlay-left: env(titlebar-area-x, 0px);
+  --overlay-right: calc(100vw - var(--overlay-left) - env(titlebar-area-width, 100vw));
+  --window-controls-left: calc(var(--overlay-left) + #{os(0px, zoom(64px), 0px)});
+  --window-controls-right: calc(var(--overlay-right) + #{os(0px, 0px, zoom(40px))});
+}
 
 .window-controls {
   position: absolute;
   z-index: $zindex-window-controls;
   display: flex;
 
-  .window-controls-left & {
-    direction: rtl;
+  #prefs &,
+  #about &,
+  .is-full-screen & {
+    display: none;
   }
 
-  button {
+  .menu {
     border: 0;
     padding: 0;
     -webkit-app-region: no-drag;
@@ -21,17 +33,10 @@
 
   @if $platform == win32 {
     top: 0;
-    inset-inline-start: 0;
+    left: var(--overlay-left);
     padding-inline-start: zoom(15px);
     height: zoom(38px);
-    display: flex;
     align-items: center;
-
-    #prefs &,
-    #about &,
-    .is-full-screen:not(.full-screen-menu) & {
-      display: none;
-    }
 
     .app-icon {
       width: zoom(18px);
@@ -97,53 +102,24 @@
 
   @if $platform == linux {
     top: zoom(6px);
-    column-gap: zoom(3px);
-
-    .window-controls-left & {
-      left: zoom(6px);
-    }
-
-    .window-controls-right & {
-      right: zoom(6px);
-    }
+    right: calc(var(--overlay-right) + #{zoom(6px)});
 
     .is-blurred & {
       opacity: 0.5; // 'filter' would break position fixed of the menu button
       transition: filter 0.2s ease-out;
     }
 
-    button {
+    .menu {
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: zoom(5px);
+      min-width: zoom(34px);
+      min-height: zoom(34px);
+      background-image: icon-url("window/linux/light/menu.svg");
       background-repeat: no-repeat;
       background-position: center center;
       background-color: transparent;
       background-size: zoom(16px);
-
-      &::after {
-        content: "";
-        width: zoom(24px);
-        height: zoom(24px);
-        border-radius: 50%;
-        transition: background-color 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-        background-color: --scheme(rgb(0, 0, 0, 0.08), rgb(255, 255, 255, 0.1));
-      }
-
-      &:hover::before {
-        background-color: --scheme(rgb(0, 0, 0, 0.12), rgb(255, 255, 255, 0.15));
-      }
-
-      &:active::before {
-        background-color: --scheme(rgb(0, 0, 0, 0.24), rgb(255, 255, 255, 0.3));
-      }
-    }
-
-    .menu {
-      min-width: zoom(34px);
-      min-height: zoom(34px);
-      background-image: icon-url("window/linux/light/menu.svg");
       border-radius: zoom(6px);
       transition-property: background-color, outline-color, outline-width, outline-offset;
       transition-duration: 0.2s;
@@ -153,21 +129,6 @@
 
       @media (prefers-color-scheme: dark) {
         background-image: icon-url("window/linux/dark/menu.svg");
-      }
-
-      .window-controls-left & {
-        position: fixed;
-        right: zoom(6px);
-      }
-
-      .window-controls-right & {
-        order: -1;
-        margin-right: zoom(3px);
-      }
-
-      #prefs &,
-      #about & {
-        display: none;
       }
 
       &:hover {
@@ -183,80 +144,6 @@
         outline-width: zoom(2px);
         outline-offset: zoom(-2px);
         outline-color: $input-btn-focus-color;
-      }
-
-      &::after {
-        content: none;
-      }
-    }
-
-    .minimize {
-      background-image: icon-url("window/linux/light/minimize.svg");
-
-      @media (prefers-color-scheme: dark) {
-        background-image: icon-url("window/linux/dark/minimize.svg");
-      }
-
-      .not-minimizable & {
-        display: none;
-      }
-    }
-
-    .maximize {
-      background-image: icon-url("window/linux/light/maximize.svg");
-
-      @media (prefers-color-scheme: dark) {
-        background-image: icon-url("window/linux/dark/maximize.svg");
-      }
-
-      .is-maximized & {
-        background-image: icon-url("window/linux/light/is-maximized.svg");
-
-        @media (prefers-color-scheme: dark) {
-          background-image: icon-url("window/linux/dark/is-maximized.svg");
-        }
-      }
-
-      .window-controls-left & {
-        order: 3;
-      }
-
-      .not-maximizable &,
-      body:has(> main > .no-project) & {
-        display: none;
-      }
-    }
-
-    .close {
-      background-image: icon-url("window/linux/light/close.svg");
-
-      @media (prefers-color-scheme: dark) {
-        background-image: icon-url("window/linux/dark/close.svg");
-      }
-
-      .is-full-screen & {
-        display: none;
-      }
-
-      .window-controls-right & {
-        order: 3;
-      }
-    }
-
-    .fullscreen {
-      background-image: icon-url("window/linux/light/exit-fullscreen.svg");
-      display: none;
-
-      @media (prefers-color-scheme: dark) {
-        background-image: icon-url("window/linux/dark/exit-fullscreen.svg");
-      }
-
-      .is-full-screen & {
-        display: flex;
-      }
-
-      .window-controls-right & {
-        order: 3;
       }
     }
   }

@@ -37,40 +37,15 @@
   }
 
   .toolbar-left {
-    @if $platform == darwin {
-      .side-by-side &,
-      .notepad-maximized & {
-        .window-controls-right:not(.is-full-screen) & {
-          // Grow: do not shrink toolbar-right
-          // Shrink: do not overlap with window controls
-          // Basis: Shrink toolbar-right before toolbar-left
-          flex: 0 1 auto;
-          overflow: hidden;
-          padding: 0 zoom(2px); // Do not clip link target
-          margin: 0 zoom(-2px);
-        }
-      }
-    }
-
-    @if $platform == win32 {
-      .side-by-side :is(&) {
-        flex: 0 1 auto;
-        overflow: hidden;
-        padding: 0 zoom(2px); // Do not clip link target
-        margin: 0 zoom(-2px);
-      }
-    }
-
-    @if $platform == linux {
-      .frameless & {
-        .side-by-side :is(&),
-        .notepad-maximized :is(&) {
-          flex: 0 1 auto;
-          overflow: hidden;
-          padding: 0 zoom(2px); // Do not clip link target
-          margin: 0 zoom(-2px);
-        }
-      }
+    .frameless .side-by-side &,
+    .frameless .notepad-maximized & {
+      // Grow: do not shrink toolbar-right
+      // Shrink: do not overlap with window controls
+      // Basis: Shrink toolbar-right before toolbar-left
+      flex: 0 1 auto;
+      overflow: hidden;
+      padding: 0 zoom(2px); // Do not clip link target
+      margin: 0 zoom(-2px);
     }
   }
 

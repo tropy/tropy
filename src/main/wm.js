@@ -3,10 +3,9 @@ import { EventEmitter, once } from 'node:events'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { URL } from 'node:url'
-import { get } from './gsettings.js'
 import { papersize } from './papersize.js'
 import { debug, error, trace, warn } from '../common/log.js'
-import { darwin, linux, win32 } from '../common/os.js'
+import { darwin, linux } from '../common/os.js'
 import { CodeError } from '../common/error.js'
 import { isRightToLeft } from './locale.js'
 import { channel } from '../common/release.js'
@@ -152,11 +151,19 @@ export class WindowManager extends EventEmitter {
           options.icon = Icon.expand(channel, 'tropy', '512x512.png')
           options.darkTheme = options.darkTheme || args.dark
           options.vibrancy = false
+
+          if (!options.frame) {
+            options.titleBarStyle = 'hidden'
+            options.titleBarOverlay = getTitleBarOverlay()
+          }
           break
         case 'darwin':
           options.title = ''
           options.titleBarStyle = options.titleBarStyle || 'hidden'
           options.trafficLightPosition = getWindowButtonPosition(type)
+
+          if (!options.frame)
+            options.titleBarOverlay = true
 
           if (options.vibrancy && args.vibrancy) {
             options.backgroundColor = '#00000000'
@@ -367,7 +374,6 @@ export class WindowManager extends EventEmitter {
           win.minimize()
         break
       case 'toggle-fullscreen':
-      case 'fullscreen':
         win.setFullScreen(!win.isFullScreen())
         break
       case 'fixed-size':
@@ -511,7 +517,7 @@ export class WindowManager extends EventEmitter {
       win.setBackgroundColor(bg)
     })
 
-    if (this.app.state.frameless && win32) {
+    if (this.app.state.frameless && !darwin) {
       this.each(win => {
         win.setTitleBarOverlay(getTitleBarOverlay())
       })
@@ -1085,12 +1091,6 @@ export class WindowManager extends EventEmitter {
             .getUserDefault('AppleActionOnDoubleClick', 'string')
             .toLowerCase()
       }
-
-      if (linux) {
-        return await get(
-          `org.gnome.desktop.wm.preferences.action-${trigger}-titlebar`
-        )
-      }
     } catch (err) {
       warn({ err }, `failed to resolve titlebar action for ${trigger}`)
     }
@@ -1099,16 +1099,6 @@ export class WindowManager extends EventEmitter {
       return 'maximize'
     else
       return 'raise'
-  }
-
-  static async getButtonLayout () {
-    try {
-      return !linux ? null :
-        await get('org.gnome.desktop.wm.preferences', 'button-layout')
-    } catch (err) {
-      warn({ err }, 'failed to get GNOME button-layout')
-      return null
-    }
   }
 
   static print (win, {
@@ -1189,7 +1179,7 @@ const getWindowButtonPosition = (type) => {
 }
 
 const getTitleBarOverlay = () => ({
-  height: 33, // 32px
+  height: linux ? 46 : 33, // 32px on Windows
   color: '#ffffff00',
   symbolColor: nativeTheme.shouldUseDarkColors ? '#bbbbbb' : '#222222'
 })
@@ -1223,19 +1213,8 @@ function handleWillNavigate (event, url) {
 
 async function loadView (win, type, props) {
   try {
-    if (linux)
-      props.controls = await WindowManager.getButtonLayout()
-
-    // On Linux minimizable/maximizable is always true,
-    // so we use our default config instead.
-    let mmx = linux ? WindowManager.defaults[type] : win
-
     await win.loadFile(View.expand(type), {
-      hash: encodeURIComponent(JSON.stringify({
-        ...props,
-        maximizable: mmx.maximizable !== false,
-        minimizable: mmx.minimizable !== false
-      }))
+      hash: encodeURIComponent(JSON.stringify(props))
     })
   } catch (err) {
     if (win.isDestroyed())
