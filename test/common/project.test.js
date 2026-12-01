@@ -254,9 +254,16 @@ describe('common/project', () => {
     describe('Tropy 1.16 projects', () => {
       let path = mktmp('old.tpy')
 
-      it('are migrated to the latest version', async () => {
+      it('have no compatibility number before migration', async () => {
         await create(path, F.join('db', 'project-1.16.0.sql'), F.appDir)
 
+        let [db] = await open(path)
+        expect(await db.compatibility()).to.equal(0)
+
+        await db.close()
+      })
+
+      it('are migrated to the latest version', async () => {
         let [db, project] = await open(path, { migrate })
 
         expect(project.warnings).to.be.empty

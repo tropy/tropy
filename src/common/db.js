@@ -525,7 +525,7 @@ export class Connection {
       return number ?? 0
 
     } catch (err) {
-      debug({ err }, 'failed to fetch compatibility number')
+      if (!(/no such (column|table)/).test(err.message)) throw err
       return 0
     }
   }
