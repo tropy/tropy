@@ -95,19 +95,17 @@ describe('Window', () => {
   })
 
   describe('modifier keys', () => {
-    let classes = ['alt-key', 'ctrl-key', 'meta-key', 'full-screen-menu']
-    let isFullScreen = win.isFullScreen
+    let classes = ['alt-key', 'ctrl-key', 'meta-key']
 
     let active = () =>
       classes.filter(name => has(win.html, name))
 
     afterEach(() => {
       win.html.classList.remove(...classes)
-      win.isFullScreen = isFullScreen
     })
 
     it('tracks modifier keys', () => {
-      win.handleModifierKeyDown({ altKey: true, ctrlKey: true, metaKey: true })
+      win.updateModifierKeys({ altKey: true, ctrlKey: true, metaKey: true })
       expect(active()).to.eql(['alt-key', 'ctrl-key', 'meta-key'])
 
       win.updateModifierKeys({ ctrlKey: true })
@@ -118,20 +116,8 @@ describe('Window', () => {
     })
 
     it('ignores AltGr', () => {
-      win.handleModifierKeyDown(altGr)
+      win.updateModifierKeys(altGr)
       expect(active()).to.eql([])
-    })
-
-    it('toggles the full screen menu with Alt', () => {
-      win.isFullScreen = true
-      win.handleModifierKeyDown({ altKey: true })
-      expect(has(win.html, 'full-screen-menu')).to.be.true
-    })
-
-    it('does not toggle the full screen menu with AltGr', () => {
-      win.isFullScreen = true
-      win.handleModifierKeyDown(altGr)
-      expect(has(win.html, 'full-screen-menu')).to.be.false
     })
   })
   describe('handleDragOver', () => {

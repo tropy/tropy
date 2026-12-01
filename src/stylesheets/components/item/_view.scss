@@ -20,54 +20,11 @@
     transition: transform $mode-transition;
   }
 
-  @if $platform == darwin {
-    .panel-group-header {
-      .toolbar-left {
-        .item-mode &,
-        .item-mode-enter-active & {
-          .window-controls-left:not(.is-full-screen) & {
-            margin-left: zoom($window-controls-width);
-          }
-        }
-      }
-    }
-  }
-
-  @if $platform == win32 {
-    .panel-group-header {
-      .toolbar-left {
-        .item-mode &,
-        .item-mode-enter-active & {
-          .window-controls-left:not(.is-full-screen) & {
-            margin-left: zoom($window-controls-width + $space-min); // 16px margin
-          }
-
-          .window-controls-right:not(.is-full-screen:not(.full-screen-menu)) & {
-            margin-left: zoom(48px + 16px); // 16px margin
-          }
-        }
-      }
-    }
-  }
-
-  @if $platform == linux {
-    .panel-group-header {
-      .toolbar-left {
-        .item-mode &,
-        .item-mode-enter-active & {
-          .frameless.window-controls-left & {
-            margin-left: calc((109px - 37px - 37px) / var(--zoom));
-
-            .window-controls-minimize :is(&),
-            .window-controls-maximize :is(&) {
-              margin-left: calc((109px - 37px) / var(--zoom));
-            }
-
-            .window-controls-minimize.window-controls-maximize :is(&) {
-              margin-left: calc(109px / var(--zoom));
-            }
-          }
-        }
+  .panel-group-header {
+    .toolbar-left {
+      .item-mode &,
+      .item-mode-enter-active & {
+        margin-left: var(--window-controls-left, 0);
       }
     }
   }

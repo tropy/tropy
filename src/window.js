@@ -4,7 +4,7 @@ import { existsSync as exists } from 'node:fs'
 import { basename, join } from 'node:path'
 import { logger, warn } from './common/log.js'
 import { darwin, linux } from './common/os.js'
-import { KeyMap, altKey, getModifiers } from './keymap.js'
+import { KeyMap, getModifiers } from './keymap.js'
 import { Plugins } from './common/plugins.js'
 import { debounce, delay } from './common/util.js'
 import ARGS, { update } from './args.js'
@@ -13,7 +13,7 @@ import * as dialog from './dialog.js'
 import { createDialogService } from './dialog.js'
 import * as json from './common/json.js'
 import * as sharp from './image/sharp.js'
-import { WindowControls } from './window-controls.js'
+import { mountWindowControls } from './window-controls.js'
 import { resetAccessToken } from './account.js'
 
 import {
@@ -95,8 +95,8 @@ export class Window extends EventEmitter {
         if (ARGS.frameless) {
           toggle(this.html, 'frameless', true)
 
-          this.controls = new WindowControls()
-          this.controls.mount(this)
+          if (!darwin)
+            mountWindowControls(this)
         }
 
         resolve()
@@ -291,7 +291,7 @@ export class Window extends EventEmitter {
   }
 
   handleModifierKeys () {
-    on(document, 'keydown', this.handleModifierKeyDown, {
+    on(document, 'keydown', this.updateModifierKeys, {
       passive: true,
       capture: true
     })
@@ -302,13 +302,6 @@ export class Window extends EventEmitter {
     })
 
     on(window, 'blur', this.updateModifierKeys, { passive: true })
-  }
-
-  handleModifierKeyDown = (event) => {
-    this.updateModifierKeys(event)
-
-    if (this.isFullScreen && altKey(event))
-      toggle(this.html, 'full-screen-menu')
   }
 
   updateModifierKeys = (event) => {
@@ -467,28 +460,12 @@ export class Window extends EventEmitter {
     this.emit('toggle', state)
   }
 
-  maximize () {
-    this.send('maximize')
-  }
-
-  minimize () {
-    this.send('minimize')
-  }
-
-  fullscreen () {
-    this.send('fullscreen')
-  }
-
   handleEnterFullScreen () {
-    this.isFullScreen = true
     toggle(this.html, 'is-full-screen', true)
-    toggle(this.html, 'full-screen-menu', false)
   }
 
   handleLeaveFullScreen () {
-    this.isFullScreen = false
     toggle(this.html, 'is-full-screen', false)
-    toggle(this.html, 'full-screen-menu', false)
   }
 
   menu (event) {

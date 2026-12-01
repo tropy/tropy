@@ -29,34 +29,19 @@
     }
 
     .toolbar-left {
-      .stacked & {
-        .window-controls-right:not(.is-full-screen) & {
-          // Grow: do not shrink toolbar-right
-          // Shrink: do not overlap with window controls
-          // Basis: Shrink toolbar-right before toolbar-left
-          flex: 0 1 auto;
-          overflow: hidden;
-        }
+      .frameless .stacked & {
+        // Grow: do not shrink toolbar-right
+        // Shrink: do not overlap with window controls
+        // Basis: Shrink toolbar-right before toolbar-left
+        flex: 0 1 auto;
+        overflow: hidden;
       }
     }
 
     .toolbar-right {
-      // Darwin
       .stacked &,
       .side-by-side.esper-maximized .esper:not([class*="overlay"]) & {
-        @include window-controls-spacing-darwin;
-      }
-
-      // Win32
-      .stacked &,
-      .side-by-side.esper-maximized .esper:not([class*="overlay"]) & {
-        @include window-controls-spacing-win32;
-      }
-
-      // Linux
-      .stacked &,
-      .side-by-side.esper-maximized .esper:not([class*="overlay"]) & {
-        @include window-controls-spacing-linux;
+        @include window-controls-spacing;
       }
     }
 
