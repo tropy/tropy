@@ -4,7 +4,7 @@ import { existsSync as exists } from 'node:fs'
 import { basename, join } from 'node:path'
 import { logger, warn } from './common/log.js'
 import { darwin, linux } from './common/os.js'
-import { KeyMap, getModifiers } from './keymap.js'
+import { KeyMap, altKey, getModifiers } from './keymap.js'
 import { Plugins } from './common/plugins.js'
 import { debounce, delay } from './common/util.js'
 import ARGS, { update } from './args.js'
@@ -122,6 +122,10 @@ export class Window extends EventEmitter {
 
   close () {
     this.send('close')
+  }
+
+  fullscreen () {
+    this.send('toggle-fullscreen')
   }
 
   undo () {
@@ -291,7 +295,7 @@ export class Window extends EventEmitter {
   }
 
   handleModifierKeys () {
-    on(document, 'keydown', this.updateModifierKeys, {
+    on(document, 'keydown', this.handleModifierKeyDown, {
       passive: true,
       capture: true
     })
@@ -302,6 +306,13 @@ export class Window extends EventEmitter {
     })
 
     on(window, 'blur', this.updateModifierKeys, { passive: true })
+  }
+
+  handleModifierKeyDown = (event) => {
+    this.updateModifierKeys(event)
+
+    if (this.isFullScreen && altKey(event))
+      toggle(this.html, 'full-screen-menu')
   }
 
   updateModifierKeys = (event) => {
@@ -461,11 +472,15 @@ export class Window extends EventEmitter {
   }
 
   handleEnterFullScreen () {
+    this.isFullScreen = true
     toggle(this.html, 'is-full-screen', true)
+    toggle(this.html, 'full-screen-menu', false)
   }
 
   handleLeaveFullScreen () {
+    this.isFullScreen = false
     toggle(this.html, 'is-full-screen', false)
+    toggle(this.html, 'full-screen-menu', false)
   }
 
   menu (event) {

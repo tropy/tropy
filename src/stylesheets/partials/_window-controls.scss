@@ -14,24 +14,44 @@
   --window-controls-right: calc(var(--overlay-right) + #{os(0px, 0px, zoom(40px))});
 }
 
+@if $platform == win32 {
+  :root.frameless.is-full-screen.full-screen-menu {
+    --window-controls-left: #{zoom(64px)};
+  }
+}
+
+@if $platform == linux {
+  :root.frameless.is-full-screen {
+    --window-controls-right: #{zoom(40px + 37px)};
+  }
+}
+
 .window-controls {
   position: absolute;
   z-index: $zindex-window-controls;
   display: flex;
 
   #prefs &,
-  #about &,
-  .is-full-screen & {
+  #about & {
     display: none;
   }
 
-  .menu {
+  button {
     border: 0;
     padding: 0;
     -webkit-app-region: no-drag;
   }
 
   @if $platform == win32 {
+    .is-full-screen & {
+      left: 0;
+    }
+
+    // Alt toggles the app icon and menu in fullscreen.
+    .is-full-screen:not(.full-screen-menu) & {
+      display: none;
+    }
+
     top: 0;
     left: var(--overlay-left);
     padding-inline-start: zoom(15px);
@@ -103,6 +123,11 @@
   @if $platform == linux {
     top: zoom(6px);
     right: calc(var(--overlay-right) + #{zoom(6px)});
+    column-gap: zoom(3px);
+
+    .is-full-screen & {
+      right: zoom(6px);
+    }
 
     .is-blurred & {
       opacity: 0.5; // 'filter' would break position fixed of the menu button
@@ -144,6 +169,39 @@
         outline-width: zoom(2px);
         outline-offset: zoom(-2px);
         outline-color: $input-btn-focus-color;
+      }
+    }
+
+    .fullscreen {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: zoom(5px);
+      background: icon-url("window/linux/light/exit-fullscreen.svg") no-repeat center center / zoom(16px);
+
+      @media (prefers-color-scheme: dark) {
+        background-image: icon-url("window/linux/dark/exit-fullscreen.svg");
+      }
+
+      .is-full-screen & {
+        display: flex;
+      }
+
+      &::after {
+        content: "";
+        width: zoom(24px);
+        height: zoom(24px);
+        border-radius: 50%;
+        transition: background-color 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        background-color: --scheme(rgb(0, 0, 0, 0.08), rgb(255, 255, 255, 0.1));
+      }
+
+      &:hover::after {
+        background-color: --scheme(rgb(0, 0, 0, 0.12), rgb(255, 255, 255, 0.15));
+      }
+
+      &:active::after {
+        background-color: --scheme(rgb(0, 0, 0, 0.24), rgb(255, 255, 255, 0.3));
       }
     }
   }
