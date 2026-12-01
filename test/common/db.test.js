@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { mock } from 'node:test'
-import { unlink } from 'node:fs/promises'
+import { rm } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import { mktmp } from '../support/tmp.js'
 import { pMap, times } from '#tropy/common/util.js'
@@ -36,7 +36,7 @@ describe('Database', () => {
       acquire.mock.restore()
       release.mock.restore()
       await db.close()
-      await unlink(dbFile).catch((e) => { if (e.code !== 'ENOENT') throw e })
+      await rm(dbFile, { force: true, maxRetries: 3 })
     })
 
     describe('constructor', () => {
@@ -615,7 +615,7 @@ describe('Database', () => {
 
       afterEach(async () => {
         await bak?.close()
-        await unlink(dst).catch(() => {})
+        await rm(dst, { force: true, maxRetries: 3 })
       })
 
       it('copies an empty database', async () => {
