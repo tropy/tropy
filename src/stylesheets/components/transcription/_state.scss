@@ -12,10 +12,14 @@
     align-items: center;
     width: 100%;
     height: 100%;
-    opacity: 0.5;
 
     @container (width < 240px) {
       display: none;
+    }
+
+    .icon,
+    p {
+      opacity: 0.5; // Not for buttons
     }
 
     .icon {
