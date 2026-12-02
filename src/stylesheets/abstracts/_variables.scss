@@ -1,6 +1,7 @@
 // stylelint-disable
 
-@use "sass:math" as *;
+@use "sass:math";
+@use "constants" as *;
 @use "functions" as *;
 
 //
@@ -24,7 +25,7 @@ $font-size-large: to-rem(16);
 // Must result in an even value (20px) for proper alignment of editables.
 $line-height-base: 1.539;
 
-$line-height-computed: floor((const("FONTSIZE.BASE", "px") * $line-height-base));
+$line-height-computed: math.floor((const("FONTSIZE.BASE", "px") * $line-height-base));
 $line-height-large:    const("LIST.HEIGHT", "px");
 
 $link-hover-decoration: underline;
@@ -288,7 +289,7 @@ $editor-size:                 80%;
 $editor-max-size:             700px;
 $editor-font-size:            18px;
 $editor-line-height:          1.6;
-$editor-line-height-computed: floor($editor-font-size * $editor-line-height);
+$editor-line-height-computed: math.floor($editor-font-size * $editor-line-height);
 $editor-list-padding:         3 * $editor-font-size;
 $editor-outline-width:        2px;
 $blockquote-border:           3px;
@@ -349,8 +350,76 @@ $print-font-size-large:   10.5pt;
 $print-line-height:       1.5;
 $print-line-height-large: 2;
 
+
 // Debug
 // --------------------------------------------------
 
 $debug: false;
 $debug-color: #e55c5c;
+
+
+// Window controls
+// --------------------------------------------------
+
+// The titlebar width taken by the native window controls overlay (overlay-*),
+// by our own controls (controls-*), and by both (window-controls-*):
+// the app icon and menu on the left on Windows, the menu on the right on Linux.
+// Without an overlay (framed, macOS fullscreen) env() is undefined.
+:root {
+  --overlay-left: env(titlebar-area-x, 0px);
+  --overlay-right: calc(
+    100vw
+    - var(--overlay-left)
+    - env(titlebar-area-width, 100vw)
+  );
+  --controls-left: 0px;
+  --controls-right: 0px;
+  --window-controls-left: calc(
+    var(--overlay-left)
+    + var(--controls-left)
+  );
+  --window-controls-right: calc(
+    var(--overlay-right)
+    + var(--controls-right)
+  );
+
+  // No native controls are shown in fullscreen, but the overlay
+  // may still be reported on Windows and Linux.
+  &.is-full-screen {
+    --overlay-left: 0px;
+    --overlay-right: 0px;
+  }
+
+  @if $platform == win32 {
+    // App icon and menu; in fullscreen only while Alt shows them.
+    &.frameless:not(.is-full-screen),
+    &.frameless.full-screen-menu {
+      --controls-left: #{zoom(64px)};
+    }
+  }
+
+  @if $platform == linux {
+    &.frameless {
+      --controls-right: #{zoom(40px)};
+
+      // Plus the exit fullscreen button.
+      &.is-full-screen {
+        --controls-right: #{zoom(40px + 37px)};
+      }
+    }
+  }
+}
+
+// Aligns a toolbar's content with the window controls on the left, if any.
+$window-controls-left: if(
+  style(--window-controls-left > 0):
+    calc(var(--window-controls-left) - #{zoom($default-spacing-x)});
+  else: 0
+);
+
+// Aligns a toolbar's content with the window controls on the right, if any.
+$window-controls-right: if(
+  style(--window-controls-right > 0):
+    calc(var(--window-controls-right) - #{zoom($default-spacing-x)});
+  else: 0
+);
