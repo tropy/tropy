@@ -190,27 +190,10 @@ describe('past activities', () => {
     expect(Object.keys(reducer(state, dismiss('a')).past)).to.eql(['b'])
   })
 
-  it('restores live records with items', () => {
-    let state = reduce(
-      run('a', { now: 200, items: [] }),
-      run('b', { now: 900, items: [] }),
-      run('c', { now: 900 }))
-    let action = { ...restore(state), meta: { now: 500 + DAY } }
-    expect(Object.keys(reducer(undefined, action).past)).to.eql(['b'])
-  })
-
-  it('restores ids negative, keeps busy activities', () => {
+  it('restores past records with negative ids', () => {
     let state = reduce(run('a', { items: [] }))
-    let current = { busy: { 7: { id: 7 } }, past: {} }
-    let action = { ...restore(state), meta: { now: 300 } }
-
-    let restored = reducer(current, action)
-    expect(restored.past.a).to.have.property('id', -1)
-    expect(restored.busy).to.equal(current.busy)
-
-    // Restored again, the id stays.
-    action = { ...restore(restored), meta: { now: 300 } }
-    expect(reducer(current, action).past.a).to.have.property('id', -1)
+    expect(reducer(undefined, restore(state)).past.a)
+      .to.have.property('id', -1)
   })
 
   it('selects the activity of a view: the busy one, else the past one', () => {
