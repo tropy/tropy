@@ -5,15 +5,26 @@
 // Window controls
 // --------------------------------------------------
 
+// Keeps a toolbar's left end clear of the window controls.
+@mixin window-controls-left($margin) {
+  .frameless & {
+    margin-left: if(
+      style(--window-controls-left > 0):
+        calc(#{$window-controls-left} + #{zoom($margin)});
+      else: 0
+    );
+  }
+}
+
 // Keeps a toolbar's right end clear of the window controls.
-@mixin window-controls-spacing {
+@mixin window-controls-right($margin) {
   .frameless & {
     // Shrink and basis: Shrink before toolbar-left
     flex: 1 1 0;
     overflow: hidden;
     margin-right: if(
       style(--window-controls-right > 0):
-        calc(#{$window-controls-right} + #{zoom($space-sm)});
+        calc(#{$window-controls-right} + #{zoom($margin)});
       else: 0
     );
   }
