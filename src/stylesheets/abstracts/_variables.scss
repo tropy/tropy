@@ -362,15 +362,21 @@ $debug-color: #e55c5c;
 // --------------------------------------------------
 
 // The titlebar width taken by the native window controls overlay (overlay-*),
-// by our own controls (controls-*), and by both (window-controls-*):
-// the app icon and menu on the left on Windows, the menu on the right on Linux.
+// by our own controls (controls-*), and by both (window-controls-*),
+// each measured from the window edge to the controls' visual edge:
+// --os-margin is the gap the OS reserves between the native controls and
+// the titlebar content; we subtract it and add our own spacing instead.
+// Our controls: the app icon and menu on the left on Windows,
+// the menu on the right on Linux.
 // Without an overlay (framed, macOS fullscreen) env() is undefined.
 :root {
-  --overlay-left: env(titlebar-area-x, 0px);
-  --overlay-right: calc(
+  --os-margin: #{zoom(os(12px, 0px, 6px))};
+  --overlay-left: max(0px, env(titlebar-area-x, 0px) - var(--os-margin));
+  --overlay-right: max(0px,
     100vw
-    - var(--overlay-left)
+    - env(titlebar-area-x, 0px)
     - env(titlebar-area-width, 100vw)
+    - var(--os-margin)
   );
   --controls-left: 0px;
   --controls-right: 0px;
@@ -399,12 +405,20 @@ $debug-color: #e55c5c;
   }
 
   @if $platform == linux {
+    // Our menu's distance from the native controls' visual edge or,
+    // without native controls on the right, from the window edge.
+    // Matches the ~11px gap of the old self-drawn controls.
+    --menu-offset: if(
+      style(--overlay-right > 0): #{zoom(12px)};
+      else: #{zoom(6px)}
+    );
+
     &.frameless {
-      --controls-right: #{zoom(40px)};
+      --controls-right: calc(var(--menu-offset) + #{zoom(34px)});
 
       // Plus the exit fullscreen button.
       &.is-full-screen {
-        --controls-right: #{zoom(40px + 37px)};
+        --controls-right: calc(var(--menu-offset) + #{zoom(34px + 6px + 34px)});
       }
     }
   }

@@ -100,12 +100,8 @@
 
   @if $platform == linux {
     top: zoom(6px);
-    right: calc(var(--overlay-right) + #{zoom(6px)});
-    column-gap: zoom(3px);
-
-    .is-full-screen & {
-      right: zoom(6px);
-    }
+    right: calc(var(--overlay-right) + var(--menu-offset));
+    column-gap: zoom(6px);
 
     .is-blurred & {
       opacity: 0.5; // 'filter' would break position fixed of the menu button

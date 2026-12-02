@@ -52,7 +52,7 @@
   .toolbar-right {
     .side-by-side &,
     .notepad-maximized & {
-      @include window-controls-spacing;
+      @include window-controls-right($space-lg);
     }
   }
 

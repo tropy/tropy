@@ -19,7 +19,7 @@
     .toolbar-right {
       .stacked .text-overlay-full &,
       .side-by-side.esper-maximized & {
-        @include window-controls-spacing;
+        @include window-controls-right($space-lg);
       }
     }
 

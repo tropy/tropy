@@ -22,7 +22,7 @@
     .toolbar-right {
       .project-mode:not(.item-mode-enter-active) &,
       .project-mode-enter-active & {
-        @include window-controls-spacing;
+        @include window-controls-right($space-lg);
       }
 
       .icon {
