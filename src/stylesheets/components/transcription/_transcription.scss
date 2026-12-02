@@ -9,7 +9,6 @@
   grid-column: 1 / 2;
   display: flex;
   overflow: auto;
-  font-size: var(--font-size, #{$editor-font-size});
 
   .side-by-side .text-overlay-split &,
   .side-by-side:not(.esper-maximized) .text-overlay-full & {
@@ -25,6 +24,7 @@
   .alto-document,
   pre {
     font-family: $font-family-monospace;
+    font-size: var(--font-size, #{$editor-font-size});
     user-select: text; // Enable but hide native selection
   }
 
