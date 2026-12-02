@@ -21,6 +21,9 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { program } from 'commander'
 
+import parse from 'semver/functions/parse.js'
+import pkg from '../package.json' with { type: 'json' }
+
 import {
   author,
   channel,
@@ -29,6 +32,8 @@ import {
   product,
   version
 } from '../src/common/release.js'
+
+const v = parse(version)
 
 setLogSymbol('λ')
 
@@ -378,6 +383,61 @@ const exports = {
       join(out, setupExe),
       nupkg
     ]
+  },
+
+  async msix ({ app, out, arch, sign }) {
+    let { packageMSIX } = await import('electron-windows-msix')
+
+    // MSIX versions must increase for updates to apply,
+    // so prereleases (e.g. 1.18.0-beta.8) use their number as revision.
+    let revision = v.prerelease.find(Number.isInteger) ?? 0
+    let packageVersion = `${v.major}.${v.minor}.${v.patch}.${revision}`
+    let packageName = `${name}-${version}-${arch}.msix`
+
+    if (sign) {
+      check(process.env.WIN_SIGN_CRED, 'missing credential id')
+      check(process.env.WIN_SIGN_USER, 'missing signing user name')
+      check(process.env.WIN_SIGN_PASS, 'missing signing password')
+      check(process.env.WIN_SIGN_TOTP, 'missing signing TOTP secret')
+    }
+
+    let vars = {
+      IdentityName: qualified.appId,
+      Publisher: process.env.MSIX_PUBLISHER || 'CN=Tropy',
+      Version: packageVersion,
+      Arch: arch,
+      DisplayName: qualified.product,
+      PublisherDisplayName: author,
+      Description: pkg.description,
+      Executable: `${qualified.name}.exe`
+    }
+
+    let appManifest = join(out, `AppxManifest-${arch}.xml`)
+    await writeFile(appManifest,
+      readFileSync(join(ROOT, 'res', 'win32', 'msix', 'AppxManifest.xml'), 'utf-8')
+        .replace(/{{(\w+)}}/g, (_, key) =>
+          vars[key].replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)))
+
+    // We sign the package ourselves below:
+    // electron-windows-msix swallows signing errors
+    // and creates an unused dev certificate.
+    let { msixPackage } = await packageMSIX({
+      appDir: app,
+      outputDir: out,
+      packageName,
+      sign: false,
+      appManifest,
+      packageAssets: join(ROOT, 'res', 'win32', 'msix', channel)
+    })
+
+    if (sign) {
+      let { default: signWin32 } = await import('../vendor/sign-win32.cjs')
+      await signWin32(msixPackage)
+    }
+
+    say(`msix package: ${msixPackage}`)
+
+    return [msixPackage]
   }
 }
 
