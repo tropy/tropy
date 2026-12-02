@@ -4,28 +4,6 @@
 // Window controls
 // --------------------------------------------------
 
-// The titlebar space taken by the native window controls overlay (overlay-*)
-// and by the overlay plus our own controls (window-controls-*):
-// the app icon and menu on the left on Windows, the menu on the right on Linux.
-:root.frameless:not(.is-full-screen) {
-  --overlay-left: env(titlebar-area-x, 0px);
-  --overlay-right: calc(100vw - var(--overlay-left) - env(titlebar-area-width, 100vw));
-  --window-controls-left: calc(var(--overlay-left) + #{os(0px, zoom(64px), 0px)});
-  --window-controls-right: calc(var(--overlay-right) + #{os(0px, 0px, zoom(40px))});
-}
-
-@if $platform == win32 {
-  :root.frameless.is-full-screen.full-screen-menu {
-    --window-controls-left: #{zoom(64px)};
-  }
-}
-
-@if $platform == linux {
-  :root.frameless.is-full-screen {
-    --window-controls-right: #{zoom(40px + 37px)};
-  }
-}
-
 .window-controls {
   position: absolute;
   z-index: $zindex-window-controls;

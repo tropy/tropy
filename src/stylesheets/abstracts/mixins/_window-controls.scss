@@ -1,3 +1,6 @@
+@use "../functions" as *;
+@use "../variables" as *;
+
 //
 // Window controls
 // --------------------------------------------------
@@ -8,6 +11,10 @@
     // Shrink and basis: Shrink before toolbar-left
     flex: 1 1 0;
     overflow: hidden;
-    margin-right: var(--window-controls-right, 0);
+    margin-right: if(
+      style(--window-controls-right > 0):
+        calc(#{$window-controls-right} + #{zoom($space-sm)});
+      else: 0
+    );
   }
 }

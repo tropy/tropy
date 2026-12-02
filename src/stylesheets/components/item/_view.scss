@@ -24,7 +24,7 @@
     .toolbar-left {
       .item-mode &,
       .item-mode-enter-active & {
-        margin-left: var(--window-controls-left, 0);
+        margin-left: $window-controls-left;
       }
     }
   }
