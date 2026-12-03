@@ -228,6 +228,18 @@ describe('util', () => {
       expect(util.uniq([1])).to.eql([1])
       expect(util.uniq([1, 2, 3, 1, 3, 4])).to.eql([1, 2, 3, 4])
     })
+
+    it('returns the array itself if unique', () => {
+      let array = [1, 2]
+      expect(util.uniq(array)).to.equal(array)
+    })
+  })
+
+  describe('isDistinct', () => {
+    it('tests if all values are unique', () => {
+      expect(util.isDistinct([1, 2])).to.be.true
+      expect(util.isDistinct([1, 2, 1])).to.be.false
+    })
   })
 
   describe('remove', () => {

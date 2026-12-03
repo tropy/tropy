@@ -141,15 +141,14 @@ export function sample (array) {
   return array[Math.floor(Math.random() * array.length)]
 }
 
-export function uniq (array, into = [], memo = new Set()) {
-  for (let item of array) {
-    if (!memo.has(item)) {
-      memo.add(item)
-      into.push(item)
-    }
-  }
+// Returns the array itself if its items are unique already.
+export function uniq (array) {
+  let set = new Set(array)
+  return (set.size === array.length) ? array : [...set]
+}
 
-  return into
+export function isDistinct (array) {
+  return new Set(array).size === array.length
 }
 
 export function homogenize (fn, memo = new Set()) {
