@@ -110,10 +110,23 @@ export class ShellOption {
 }
 
 
+export async function query (path, name) {
+  let stdout = await reg('query', path, name)
+
+  for (let line of stdout.split(/\r?\n/)) {
+    let [, key, value] = line.match(/^\s*(.+?)\s{4}REG_[A-Z_]+\s{4}(.*)$/) ?? []
+    if (key?.toLowerCase() === name.toLowerCase())
+      return value
+  }
+}
+
 async function reg (cmd, path, ...rest) {
   let args
 
   switch (cmd) {
+    case 'query':
+      args = ['QUERY', path, '/v', rest[0]]
+      break
     case 'delete':
       args = ['DELETE', path, '/f']
       break
@@ -133,5 +146,5 @@ async function reg (cmd, path, ...rest) {
       throw new Error(`unknown reg command: ${cmd}`)
   }
 
-  await spawn(join(env.windir, 'system32', 'reg.exe'), args)
+  return spawn(join(env.windir, 'system32', 'reg.exe'), args)
 }
