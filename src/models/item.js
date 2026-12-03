@@ -297,7 +297,7 @@ mod.item = {
     return mod.subject.update(db, { id, template: data.template, timestamp })
   },
 
-  async merge (db, item, items, metadata) {
+  async merge (db, item, items, metadata, timestamp) {
     let photos = [], tags = [], lists = [], ids = []
 
     let data = { ...metadata[item.id] }
@@ -327,7 +327,7 @@ mod.item = {
       mod.photo.merge(db, item.id, photos, item.photos.length),
       mod.item.tags.set(db, tags.map(tag => ({ id: item.id, tag }))),
       mod.item.lists.merge(db, item.id, ids, lists),
-      mod.metadata.update(db, { id: [item.id], data }),
+      mod.metadata.update(db, { id: [item.id], data, timestamp }),
       mod.item.delete(db, ids, 'auto')
     ])
 
@@ -336,12 +336,12 @@ mod.item = {
     }
   },
 
-  split (db, id, items, data, lists, tags) {
+  split (db, id, items, data, lists, tags, timestamp) {
     return Promise.all([
       mod.photo.split(db, id, items),
       mod.item.tags.remove(db, { id, tags }),
       mod.item.lists.remove(db, id, lists),
-      mod.metadata.replace(db, { id, data }),
+      mod.metadata.replace(db, { id, data, timestamp }),
       mod.item.restore(db, items.map(i => i.id))
     ])
   },
