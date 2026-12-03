@@ -6,6 +6,7 @@ import { checkProject, fixture, tropy } from './support.js'
 describe('merge items', () => {
   let project
   let items
+  let modified
 
   const api = (path, options) =>
     tropy.api(`/projects/${project.urlId}${path}`, options)
@@ -55,6 +56,7 @@ describe('merge items', () => {
     assert.deepEqual(res.body.photos, [...a.photos, ...c.photos, ...b.photos])
     assert.equal(res.body.tags.length, 2)
     assert.ok(new Date(res.body.modified) > new Date(a.modified))
+    modified = res.body.modified
   })
 
   it('finds only the merged item', async () => {
@@ -87,9 +89,9 @@ describe('merge items', () => {
       let { n } = db.prepare('SELECT count(*) AS n FROM items').get()
       assert.equal(n, 1)
 
-      let { created, modified } = db.prepare(
-        'SELECT created, modified FROM subjects WHERE id = ?').get(items[0].id)
-      assert.ok(modified > created)
+      let row = db.prepare(
+        'SELECT modified FROM subjects WHERE id = ?').get(items[0].id)
+      assert.equal(row.modified, modified)
     } finally {
       db.close()
     }

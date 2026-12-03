@@ -333,6 +333,23 @@ describe('api', () => {
           .statusCode).to.equal(400)
     })
 
+    it('moves photos of an item to new items', async () => {
+      api.respond({ 1: { id: 1 }, 5: { id: 5 }, 6: { id: 6 } })
+      let res = await api.post('/projects/foo/items/1/explode', { photos: [12, 13] })
+
+      expect(res.statusCode).to.equal(201)
+      expect(res.json()).to.eql({ item: { id: 1 }, items: [{ id: 5 }, { id: 6 }] })
+      expect(api.action).to.include({ name: 'item.explode' })
+      expect(api.action.payload).to.eql({ id: 1, photos: [12, 13] })
+
+      await api.post('/projects/foo/items/1/explode', {})
+      expect(api.action.payload).to.eql({ id: 1 })
+
+      for (let photos of [[], [2, 2]])
+        expect((await api.post('/projects/foo/items/1/explode', { photos }))
+          .statusCode).to.equal(400)
+    })
+
     it('clears all tags when no tag is given', async () => {
       let res = await api.delete('/projects/foo/items/1/tags')
 

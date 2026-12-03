@@ -130,6 +130,32 @@ export default async function items (fastify) {
   }, async ({ body, params, rsvp }) =>
     rsvp(item.merge([params.id, ...body.items])))
 
+  fastify.post('/items/:id/explode', {
+    schema: {
+      operationId: 'items.explode',
+      summary: 'Move photos of an item to new items',
+      description: 'Like Explode Item and Move Photo to New Item in the app. ' +
+        'Each photo becomes a new item ' +
+        'with a copy of the item\'s metadata, tags and lists. ' +
+        'Returns the item and the new items, in photo order.',
+      params: idParams,
+      body: object({
+        photos: {
+          ...ids,
+          minItems: 1,
+          uniqueItems: true,
+          description: 'Ids of the photos to move; defaults to all but the first'
+        }
+      })
+    }
+  }, async ({ body, params, rsvp }, reply) => {
+    let { [params.id]: original, ...items } =
+      await rsvp(item.explode({ ...body, id: params.id }))
+
+    reply.code(201)
+    return { item: original, items: Object.values(items) }
+  })
+
   fastify.get('/items/:id/photos', {
     schema: {
       operationId: 'items.photos.find',
