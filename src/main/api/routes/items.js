@@ -1,4 +1,5 @@
 import act from '../../../actions/api.js'
+import { item } from '../../actions.js'
 import { parse, SYNTAX } from '../../../common/search.js'
 import * as COLUMN from '../../../slices/columns/builtin.js'
 import { fail, found } from '../errors.js'
@@ -105,6 +106,29 @@ export default async function items (fastify) {
     schema: { operationId: 'items.show', summary: 'Show an item', params: idParams }
   }, async ({ params, rsvp }) =>
     found(await rsvp(act.item.show({ id: params.id }))))
+
+  fastify.post('/items/:id/merge', {
+    schema: {
+      operationId: 'items.merge',
+      summary: 'Merge items into an item',
+      description: 'Like Merge Items in the app. ' +
+        'The item gets the photos of the other items, in this order, ' +
+        'and all of their tags and lists. ' +
+        'Its own metadata stays; ' +
+        'empty fields take the first value from the other items. ' +
+        'The other items move to the trash. Returns the merged item.',
+      params: idParams,
+      body: object({
+        items: {
+          ...ids,
+          minItems: 1,
+          uniqueItems: true,
+          description: 'Ids of the items to merge into this item'
+        }
+      }, ['items'])
+    }
+  }, async ({ body, params, rsvp }) =>
+    rsvp(item.merge([params.id, ...body.items])))
 
   fastify.get('/items/:id/photos', {
     schema: {

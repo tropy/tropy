@@ -216,6 +216,8 @@ describe('api', () => {
 
     it('maps window errors to HTTP status codes', async () => {
       for (let [code, status] of [
+        ['EINVAL', 400],
+        ['ENOENT', 404],
         ['ETIMEDOUT', 504],
         ['ECANCELED', 503],
         ['EOTHER', 500]
@@ -318,6 +320,17 @@ describe('api', () => {
       expect(res.statusCode).to.equal(400)
       expect(res.json().detail).to.match(/^invalid query: too-many-terms at/)
       expect(api.actions).to.be.empty
+    })
+
+    it('merges items into an item', async () => {
+      await api.post('/projects/foo/items/1/merge', { items: [3, 2] })
+
+      expect(api.action).to.include({ name: 'item.merge' })
+      expect(api.action.payload).to.eql([1, 3, 2])
+
+      for (let items of [[], [2, 2]])
+        expect((await api.post('/projects/foo/items/1/merge', { items }))
+          .statusCode).to.equal(400)
     })
 
     it('clears all tags when no tag is given', async () => {

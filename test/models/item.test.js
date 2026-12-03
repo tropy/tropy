@@ -302,6 +302,58 @@ describe('models/item', () => {
     })
   })
 
+  describe('merge', () => {
+    const DATE = 'http://purl.org/dc/elements/1.1/date'
+    const value = (text) => ({ text, type: datatype.text })
+
+    let db, a, b, c
+
+    beforeEach(async () => {
+      db = tpy.current.db
+      ;[a, b, c] = await Promise.all([
+        { [TITLE]: value('A') },
+        { [TITLE]: value('B'), [DATE]: value('1900') },
+        { [DATE]: value('2000') }
+      ].map(async (data) => {
+        let { id } = await item.create(db, TEMPLATE)
+        await metadata.update(db, { id, data })
+        return id
+      }))
+    })
+
+    const merge = async (timestamp) => {
+      let items = await item.load(db, [a, b, c])
+      let md = await metadata.load(db, [a, b, c])
+      return item.merge(db, items[a], [items[b], items[c]], md, timestamp)
+    }
+
+    it('keeps the target\'s values and fills in the others\' in order', async () => {
+      await merge()
+
+      expect((await metadata.load(db, [a]))[a]).to.deep.include({
+        [TITLE]: value('A'),
+        [DATE]: value('1900')
+      })
+    })
+
+    it('adds the others\' tags and touches the target', async () => {
+      let t1 = (await tag.create(db, { name: `t1 ${a}` })).id
+      let t2 = (await tag.create(db, { name: `t2 ${a}` })).id
+      await item.tags.set(db, [
+        { id: a, tag: t1 },
+        { id: b, tag: t1 },
+        { id: c, tag: t2 }
+      ])
+
+      let timestamp = Date.parse('2030-01-01T00:00:00Z')
+      await merge(timestamp)
+
+      let merged = (await item.load(db, [a]))[a]
+      expect(merged.tags).to.have.members([t1, t2])
+      expect(merged.modified.getTime()).to.equal(timestamp)
+    })
+  })
+
   describe('prune', () => {
     it('destroys items trashed before since, or all if none', async () => {
       let db = tpy.current.db
