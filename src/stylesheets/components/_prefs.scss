@@ -94,15 +94,11 @@
     flex-direction: column;
   }
 
-  .pane > .scroll-container {
-    padding: $space-lg $space-lg 0;
+  :where(.pane > .scroll-container) {
+    padding: $space-lg;
 
     .scrollbar-style-old-school & {
       padding-right: ($space-lg - $scrollbar-size);
-    }
-
-    .app :is(&) {
-      padding-bottom: $space-lg;
     }
   }
 }

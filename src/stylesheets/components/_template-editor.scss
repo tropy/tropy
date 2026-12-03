@@ -32,7 +32,7 @@
   }
 
   .template-field-list {
-    margin: $space-lg 0;
+    margin-top: $space-lg;
   }
 
   .template-field {
@@ -40,6 +40,10 @@
     align-items: center;
     margin-bottom: $space-min;
     position: relative;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
 
     fieldset {
       @include form-shading-level(2);

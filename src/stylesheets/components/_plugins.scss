@@ -5,6 +5,10 @@
 // --------------------------------------------------
 
 .plugins {
+  > .scroll-container {
+    padding-bottom: 0;
+  }
+
   .panel {
     @include form-shading-level(2);
     border-left: 3px solid $plugin-indicator;

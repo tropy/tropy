@@ -5,6 +5,10 @@
 // --------------------------------------------------
 
 .vocab {
+  > .scroll-container {
+    padding-bottom: 0;
+  }
+
   a {
     color: $vocab-link-color;
   }
