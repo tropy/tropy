@@ -298,24 +298,18 @@ mod.item = {
   },
 
   async merge (db, item, items, metadata, timestamp) {
-    let photos = [], tags = [], lists = [], ids = []
+    let ids = items.map(it => it.id)
+    let photos = items.flatMap(it => it.photos)
+
+    let tags = [...new Set(items.flatMap(it => it.tags))
+      .difference(new Set(item.tags))]
+    let lists = [...new Set(items.flatMap(it => it.lists))
+      .difference(new Set(item.lists))]
 
     let data = { ...metadata[item.id] }
     delete data.id
 
-    let tmem = new Set()
-    let lmem = new Set()
-
-    uniq(item.tags, [], tmem)
-    uniq(item.lists, [], lmem)
-
     for (let it of items) {
-      ids.push(it.id)
-      photos = photos.concat(it.photos)
-
-      uniq(it.tags, tags, tmem)
-      uniq(it.lists, lists, lmem)
-
       for (let prop in metadata[it.id]) {
         if (prop !== 'id' && !(prop in data)) {
           data[prop] = { ...metadata[it.id][prop] }

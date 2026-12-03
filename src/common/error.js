@@ -115,8 +115,10 @@ export class HttpError extends Error {
 }
 
 const ERROR_STATUS = {
+  EINVAL: 400,
   EACCES: 403,
   EPERM: 403,
+  ENOENT: 404,
   EEXIST: 409,
   ECANCELED: 503,
   ETIMEDOUT: 504
