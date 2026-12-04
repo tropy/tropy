@@ -10,7 +10,7 @@ import * as act from '../../actions/index.js'
 import { PHOTO } from '../../constants/index.js'
 import { Image } from '../../image/image.js'
 import { info, warn } from '../../common/log.js'
-import { blank } from '../../common/util.js'
+import { blank, pluck } from '../../common/util.js'
 import { getPhotosForConsolidation } from '../../selectors/index.js'
 
 
@@ -71,6 +71,9 @@ export class Consolidate extends ImportCommand {
   *exec () {
     let { payload, meta } = this.action
 
+    if (meta.type === 'selection')
+      return yield* this.consolidateSelections()
+
     let [project, photos, selections, settings] = yield select(state => [
       state.project,
       getPhotosForConsolidation(state, payload),
@@ -112,6 +115,53 @@ export class Consolidate extends ImportCommand {
     }, { concurrency })
 
     return this.result
+  }
+
+  *consolidateSelections () {
+    let { cache } = this.options
+    let { payload } = this.action
+
+    this.meta = { type: 'selection', selections: payload, consolidate: true }
+    this.result = []
+
+    let [photos, selections] = yield select(state => [
+      state.photos,
+      pluck(state.selections, payload)
+    ])
+
+    let groups = Object.entries(
+      Object.groupBy(selections, selection => selection.photo))
+
+    yield this.progress({ total: groups.length })
+
+    for (let [photo, group] of groups) {
+      try {
+        yield this.progress()
+
+        let image = yield call([Image, Image.open], {
+          path: cache.url('full', photos[photo])
+        })
+
+        yield* this.crop(image, group)
+        this.result.push(...group.map(selection => selection.id))
+
+      } catch (err) {
+        warn({ err, photo }, 'failed to consolidate selections')
+      }
+    }
+
+    return this.result
+  }
+
+  *crop (image, selections) {
+    let { cache } = this.options
+
+    for (let selection of selections) {
+      yield call(cache.consolidate, selection.id, image, {
+        overwrite: true,
+        selection
+      })
+    }
   }
 
   *consolidate (photo, selections = {}) {
@@ -163,14 +213,7 @@ export class Consolidate extends ImportCommand {
               overwrite
             })
 
-            for (let id of photo.selections) {
-              if (id in selections) {
-                yield call(cache.consolidate, id, image, {
-                  overwrite,
-                  selection: selections[id]
-                })
-              }
-            }
+            yield* this.crop(image, pluck(selections, photo.selections))
 
             data = { id: photo.id, ...image.toJSON() }
 

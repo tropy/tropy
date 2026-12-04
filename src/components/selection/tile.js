@@ -61,7 +61,9 @@ export const SelectionTile = memo(({
       <div className="tile-state">
         <Thumbnail
           {...pick(selection, Thumbnail.keys)}
-          consolidated={photo.consolidated}
+          consolidated={
+            Math.max(photo.consolidated || 0, selection.consolidated || 0)
+          }
           color={photo.color}
           mimetype={photo.mimetype}
           size={size}/>

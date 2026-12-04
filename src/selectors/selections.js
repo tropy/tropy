@@ -36,3 +36,10 @@ export const getVisibleSelections = memo(
       .map(id => selections[id])
       .filter(selection => selection != null)
 )
+
+export const getStaleSelections = memo(
+  getSelections,
+  (selections) =>
+    Object.values(selections).filter(selection =>
+      selection.stale && !selection.consolidating)
+)

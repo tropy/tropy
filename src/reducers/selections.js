@@ -1,4 +1,4 @@
-import { METADATA, SELECTION, PROJECT } from '../constants/index.js'
+import { METADATA, PHOTO, SELECTION, PROJECT } from '../constants/index.js'
 import { bulk, insert, nested, replace, touch } from './util.js'
 import * as tr from '../slices/transcriptions.js'
 
@@ -25,9 +25,23 @@ export function selections (state = init, { type, payload, error, meta }) {
           [payload.id]: {
             ...state[payload.id],
             ...payload,
+            ...(meta.consolidate && { stale: true }),
             modified: new Date(meta.was)
           }
         }
+
+    // Selections are consolidating while their cached images
+    // are renewed, so that no two commands write them at the same time.
+    // Selections saved again in the meantime stay marked as stale.
+    case PHOTO.CONSOLIDATE:
+      if (meta.type !== 'selection')
+        return state
+      if (!meta.done)
+        return bulk.update(state, [payload, { stale: false, consolidating: true }])
+
+      return bulk.update(
+        bulk.update(state, [meta.selections ?? [], { consolidating: false }]),
+        [error ? [] : payload, { consolidated: meta.now }])
 
     case SELECTION.NOTE.ADD:
       return nested.add('notes', state, payload, meta)

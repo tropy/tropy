@@ -1,5 +1,8 @@
 import { cancel, delay, fork, put, select, take } from 'redux-saga/effects'
-import { getPhotosWithErrors } from '../selectors/index.js'
+import {
+  getPhotosWithErrors,
+  getStaleSelections
+} from '../selectors/index.js'
 import * as act from '../actions/index.js'
 import { warn } from '../common/log.js'
 
@@ -16,6 +19,14 @@ export function *consolidate () {
 
     if (photos.length > 0) {
       yield put(act.photo.consolidate(photos, { force: true }))
+    }
+
+    let selections = yield select(getStaleSelections)
+
+    if (selections.length > 0) {
+      yield put(act.photo.consolidate(
+        selections.map(selection => selection.id),
+        { type: 'selection', hidden: true }))
     }
 
   } catch (err) {
