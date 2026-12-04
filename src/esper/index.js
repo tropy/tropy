@@ -8,7 +8,9 @@ import { Loader } from './loader.js'
 import { ESPER, SASS } from '../constants/index.js'
 import ARGS from '../args.js'
 import { cmdOrCtrlKey } from '../keymap.js'
-import { isRectangle } from '../common/geometry.js'
+import {
+  adjustBox, bounds, fit, hitBox, isRectangle, rectangle, round, isEqual
+} from '../common/geometry.js'
 
 import {
   isClockwise, isHorizontal, contains, deg, rad
@@ -34,6 +36,7 @@ import {
   constrain,
   coords,
   equal,
+  getHandleCursor,
   inset,
   intoView,
   isDoubleClickSupported,
@@ -257,6 +260,10 @@ export default class Esper extends EventEmitter {
 
         this.photo.eventMode = 'static'
         this.photo.addEventListener('mousedown', this.handleMouseDown)
+        this.photo.addEventListener('mousemove', this.handleMouseMove, {
+          capture: true
+        })
+        this.photo.addEventListener('mouseleave', this.handleMouseLeave)
 
         if (!props.selection) {
           if (state.width !== texture.width || state.height !== texture.height)
@@ -405,8 +412,10 @@ export default class Esper extends EventEmitter {
       .trackingData(events.pointer.pointerId)
       .overTargets?.at(-1)
 
-    if (target != null)
-      events.setCursor(target.cursor)
+    if (target == null) return
+
+    this.setHandleCursor({ data: events.pointer, target })
+    events.setCursor(target.cursor)
   }
 
   start () {
@@ -748,6 +757,62 @@ export default class Esper extends EventEmitter {
     }
   }
 
+  // Returns the part of the active selection's box at the pointer:
+  // an edge, a corner or the interior. The interior counts only if
+  // the active selection is the target, that is, if the pointer is
+  // within its outline and no other selection lies on top.
+  getHandleAt ({ data, target }) {
+    let { photo } = this
+    let { handles } = photo
+
+    if (!handles.visible || handles.mode !== 'box') return null
+
+    let selection = handles.current(photo.reshape)
+    let { x, y } = data.getLocalPosition(photo)
+
+    let handle = hitBox(
+      selection,
+      [x, y],
+      ESPER.HANDLE.tolerance / photo.scale.y)
+
+    if (handle == null) return null
+
+    if (!handle[0] && !handle[1] && target?.data?.id !== selection.id)
+      return null
+
+    return handle
+  }
+
+  setHandleCursor (event) {
+    let { photo } = this
+    let drag = this.drag.current
+
+    if (photo == null || (drag != null && drag.handle == null)) return
+
+    if (photo.handles.visible && photo.handles.mode === 'box')
+      photo.setCursor(getHandleCursor(
+        drag?.handle ?? this.getHandleAt(event),
+        photo.rotation,
+        photo.mirror) ?? undefined)
+  }
+
+  handleMouseMove = (event) => {
+    this.setHoveredSelection(event.target)
+    this.setHandleCursor(event)
+  }
+
+  handleMouseLeave = () => {
+    this.setHoveredSelection(null)
+    this.resume()
+  }
+
+  setHoveredSelection (target) {
+    if (this.photo == null) return
+
+    this.photo.selections.hovered =
+      (target instanceof Selection && !this.drag.current) ? target : null
+  }
+
   handleMouseDown = (event) => {
     let { data, target } = event
 
@@ -757,9 +822,13 @@ export default class Esper extends EventEmitter {
     this.resume()
 
     let tool = this.photo?.tool
+    let handle = this.getHandleAt(event)
     let modifier = event.shiftKey ? 'SHIFT' : cmdOrCtrlKey(event) ? 'META' : null
 
     if (this.isDoubleClick(tool)) {
+      if (handle?.[0] || handle?.[1])
+        return
+
       if (target instanceof Selection)
         return this.emit('selection-open', target.data)
       
@@ -770,6 +839,9 @@ export default class Esper extends EventEmitter {
       let { x, y, shift } = coords(data.originalEvent)
       return this.emit(`zoom-${shift ? 'out' : 'in'}`, { x, y }, true)
     }
+
+    if (handle != null)
+      return this.handleReshapeStart(data, handle)
 
     if (tool === ESPER.TOOL.ARROW || tool === ESPER.TOOL.SELECT)
       this.emit('selection-activate',
@@ -800,6 +872,9 @@ export default class Esper extends EventEmitter {
   }
 
   handleDrag = () => {
+    if (this.drag.current?.handle)
+      return this.handleReshapeMove()
+
     switch (this.drag.current?.tool) {
       case ESPER.TOOL.PAN:
         this.handlePanMove()
@@ -817,6 +892,9 @@ export default class Esper extends EventEmitter {
       target.cursor = this.photo?.defaultCursor
 
       if (wasCancelled) return
+
+      if (this.drag.current.handle)
+        return this.handleReshapeStop()
 
       switch (tool) {
         case ESPER.TOOL.PAN:
@@ -836,10 +914,73 @@ export default class Esper extends EventEmitter {
 
     } finally {
       this.drag.current = undefined
+
+      if (this.photo != null) this.refreshCursor()
     }
   }
 
   drag = createDragHandler(this)
+
+  handleReshapeStart (data, handle) {
+    let { photo } = this
+
+    this.drag.start()
+    this.drag.current = {
+      data,
+      handle,
+      target: photo,
+      tool: photo.tool,
+      origin: {
+        x: data.global.x,
+        y: data.global.y,
+        mov: data.getLocalPosition(photo)
+      },
+      source: photo.handles.current(photo.reshape),
+      imageBounds: {
+        width: photo.getWidth(1),
+        height: photo.getHeight(1)
+      }
+    }
+  }
+
+  handleReshapeMove () {
+    let { current } = this.drag
+    let { data, handle, imageBounds, origin, source } = current
+
+    if (current.reshape == null) {
+      let distance = Math.hypot(
+        data.global.x - origin.x,
+        data.global.y - origin.y)
+
+      if (distance < ESPER.HANDLE.threshold) return
+    }
+
+    let { x, y } = data.getLocalPosition(this.photo)
+
+    let box = adjustBox(source, handle, {
+      x: x - origin.mov.x,
+      y: y - origin.mov.y
+    }, imageBounds)
+
+    let polygon = fit(source.polygon ?? rectangle(source), source, box)
+
+    current.reshape = { ...source, ...bounds(polygon), polygon }
+  }
+
+  handleReshapeStop () {
+    let { reshape, source } = this.drag.current
+    if (reshape == null) return
+
+    let polygon = round(reshape.polygon)
+    let from = source.polygon ?? rectangle(source)
+
+    if (isEqual(polygon, from)) return
+
+    // Keep showing the new shape until the store has caught up.
+    this.photo.reshape = { ...reshape, ...bounds(polygon), polygon }
+
+    this.emit('selection-reshape', { id: reshape.id, polygon })
+  }
 
   handlePanMove () {
     let { data, limit, origin, target } = this.drag.current

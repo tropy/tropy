@@ -12,14 +12,15 @@ export class SelectionLayer extends Container {
     this.visible = false
   }
 
-  update ({ selection, tool } = BLANK) {
+  update ({ selection, tool } = BLANK, reshape) {
     if (!this.children.length) return
 
     const scale = 1 / this.parent.scale.y
     let i = 0
 
     for (; i < this.children.length - 1; ++i) {
-      this.children[i].update(scale)
+      let child = this.children[i]
+      child.update(scale, (reshape?.id === child.data.id) ? reshape : undefined)
     }
 
     let liveSelection = (selection && tool === ESPER.TOOL.SELECT)
@@ -33,16 +34,11 @@ export class SelectionLayer extends Container {
     super.destroy({ children: true })
   }
 
+  // Subtle: the hovered selection is set by Esper, because the
+  // layer does not see the pointer leave a selection for the photo.
   handleMouseMove (event) {
-    const { target } = event
-
-    if (target instanceof Selection) {
+    if (event.target instanceof Selection)
       event.stopPropagation()
-      this.hovered = target
-
-    } else {
-      this.hovered = null
-    }
   }
 
   isVisible (selection, tool) {
@@ -60,8 +56,10 @@ export class SelectionLayer extends Container {
 
     this.visible = this.isVisible(props.selection, tool)
     this.eventMode = this.getEventModeFor(tool)
+    this.active = state.activeSelection
 
-    let { selections } = props
+    let selections = props.selections.toSorted((a, b) =>
+      b.width * b.height - a.width * a.height)
 
     for (let i = 0; i < selections.length; ++i) {
       if (i >= this.children.length) {
@@ -105,6 +103,10 @@ export class Selection extends Graphics {
     return this === this.parent.hovered
   }
 
+  get isActive () {
+    return !this.isBlank && this.data.id === this.parent.active
+  }
+
   destroy () {
     this.data = null
     super.destroy(true)
@@ -113,7 +115,7 @@ export class Selection extends Graphics {
   update (
     scale = 1,
     data = this.data,
-    state = this.isHovered ? 'hovered' : 'default'
+    state = (this.isHovered || this.isActive) ? 'hovered' : 'default'
   ) {
     this.clear()
 
@@ -201,12 +203,12 @@ export class SelectionHandles extends Graphics {
     this.visible = this.data != null && this.mode != null
   }
 
-  update ({ selection, tool } = BLANK) {
+  update ({ selection, tool } = BLANK, reshape) {
     this.clear()
 
     let isLive =
       tool === ESPER.TOOL.SELECT && selection.width && selection.height
-    let data = isLive ? normalize(selection) : this.data
+    let data = isLive ? normalize(selection) : this.current(reshape)
 
     this.visible = data != null && this.mode != null
 
@@ -234,6 +236,12 @@ export class SelectionHandles extends Graphics {
           .square(x, y, ESPER.HANDLE.vertex * scale)
           .fill(line)
     }
+  }
+
+  current (reshape) {
+    return (this.data != null && reshape?.id === this.data.id) ?
+      reshape :
+      this.data
   }
 
   square (x, y, size) {

@@ -2,6 +2,7 @@ import { call, select } from 'redux-saga/effects'
 import { Command } from '../command.js'
 import { SELECTION } from '../../constants/index.js'
 import { pick } from '../../common/util.js'
+import { bounds, isEqual, round } from '../../common/geometry.js'
 import * as mod from '../../models/index.js'
 import act from '../../actions/selection.js'
 
@@ -12,6 +13,9 @@ export class Save extends Command {
     let { payload, meta } = this.action
     let { id, data } = payload
 
+    if (data.polygon != null)
+      data = { ...data, polygon: round(data.polygon) }
+
     let original = yield select(state =>
       pick(state.selections[id], Object.keys(data)))
 
@@ -20,7 +24,13 @@ export class Save extends Command {
 
     this.undo = act.save({ id, data: original })
 
-    return { id, ...data }
+    if (data.polygon == null)
+      return { id, ...data }
+
+    if (original.polygon == null || !isEqual(data.polygon, original.polygon))
+      this.meta = { consolidate: true }
+
+    return { id, ...data, ...bounds(data.polygon) }
   }
 }
 

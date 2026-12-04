@@ -11,6 +11,7 @@ export const EsperView = React.forwardRef(({
   onResolutionChange,
   onSelectionOpen,
   onSelectionCreate,
+  onSelectionReshape,
   onSelectionClose,
   onSelectionActivate,
   onSelectText,
@@ -48,6 +49,7 @@ export const EsperView = React.forwardRef(({
       .on('resolution-change', onResolutionChange)
       .on('selection-open', onSelectionOpen)
       .on('selection-create', onSelectionCreate)
+      .on('selection-reshape', onSelectionReshape)
       .on('selection-close', onSelectionClose)
       .on('selection-activate', onSelectionActivate)
       .on('select-text', onSelectText)
@@ -63,6 +65,7 @@ export const EsperView = React.forwardRef(({
         .off('resolution-change', onResolutionChange)
         .off('selection-open', onSelectionOpen)
         .off('selection-create', onSelectionCreate)
+        .off('selection-reshape', onSelectionReshape)
         .off('selection-close', onSelectionClose)
         .off('selection-activate', onSelectionActivate)
         .off('select-text', onSelectText)
@@ -78,6 +81,7 @@ export const EsperView = React.forwardRef(({
     onResolutionChange,
     onSelectionOpen,
     onSelectionCreate,
+    onSelectionReshape,
     onSelectionClose,
     onSelectionActivate,
     onSelectText,
