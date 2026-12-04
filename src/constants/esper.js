@@ -19,7 +19,9 @@ export default {
 
   HANDLE: {
     box: 7,
-    vertex: 5
+    vertex: 5,
+    tolerance: 5,
+    threshold: 3
   },
 
   OVERLAY: {

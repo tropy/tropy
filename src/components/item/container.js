@@ -122,7 +122,8 @@ class Item extends React.PureComponent {
               onMaximize={this.handleMaximize}
               onPhotoError={this.props.onPhotoError}
               onSelect={this.props.onPhotoSelect}
-              onSelectionCreate={this.props.onSelectionCreate}/>
+              onSelectionCreate={this.props.onSelectionCreate}
+              onSelectionReshape={this.props.onSelectionReshape}/>
           </Resizable>
         )}
         {settings.maximize !== 'esper' && (
@@ -154,6 +155,12 @@ export const ItemContainer = connect(
   dispatch => ({
     onSelectionCreate (...args) {
       dispatch(act.selection.create(...args))
+    },
+
+    onSelectionReshape ({ id, polygon }) {
+      dispatch(act.selection.save({ id, data: { polygon } }, {
+        history: 'add'
+      }))
     },
 
     onSelectionSave (...args) {

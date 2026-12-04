@@ -67,6 +67,21 @@ describe('esper/SelectionHandles', () => {
     expect(handles).to.have.property('visible', false)
   })
 
+  it('follows the active selection while it is reshaped', () => {
+    let handles = sync()
+    let reshape = { ...triangle, x: 50, polygon: [[50, 20], [80, 20], [65, 50]] }
+
+    handles.update()
+    let { minX, maxX } = handles.getLocalBounds()
+
+    handles.update(undefined, reshape)
+    expect(handles.getLocalBounds())
+      .to.include({ minX: minX + 40, maxX: maxX + 40 })
+
+    handles.update(undefined, { ...reshape, id: 2 })
+    expect(handles.getLocalBounds()).to.include({ minX, maxX })
+  })
+
   it('draws handles around the outline at a constant size', () => {
     for (let [state, margin] of [[{}, 4], [{ alt: true }, 2.5]]) {
       for (let zoom of [1, 2]) {

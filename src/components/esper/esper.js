@@ -519,6 +519,11 @@ export class Esper extends React.Component {
     })
   }
 
+  handleSelectionReshape = (payload) => {
+    if (!this.props.isReadOnly)
+      this.props.onSelectionReshape(payload)
+  }
+
   handleTextureChange = (isTextureReady) => {
     this.setState({
       isTextureReady,
@@ -820,6 +825,7 @@ export class Esper extends React.Component {
             onResolutionChange={this.handleResolutionChange}
             onSelectionOpen={this.handleSelectionOpen}
             onSelectionCreate={this.handleSelectionCreate}
+            onSelectionReshape={this.handleSelectionReshape}
             onSelectionClose={this.handleSelectionClose}
             onSelectionActivate={this.handleSelectionActivate}
             onSelectText={this.handleTextSelection}

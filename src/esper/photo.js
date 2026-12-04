@@ -9,6 +9,7 @@ import { constrain, getActiveTool } from './util.js'
 import { getResolution } from '../dom.js'
 import { deg, isHorizontal } from '../common/math.js'
 import { ESPER } from '../constants/index.js'
+import { isEqual } from '../common/geometry.js'
 
 
 const NEGATIVE = [
@@ -91,7 +92,14 @@ export class Photo extends Container {
 
   set tool (tool) {
     this.#tool = tool
-    this.cursor = this.defaultCursor
+    this.setCursor()
+  }
+  
+  setCursor (cursor = this.defaultCursor) {
+    this.cursor = cursor
+
+    for (let selection of this.selections.children)
+      selection.cursor = (cursor === this.#tool) ? null : cursor
   }
 
   get defaultCursor () {
@@ -285,17 +293,25 @@ export class Photo extends Container {
     this.handles.sync(props, state)
     this.overlay.sync(props, state)
     this.tool = getActiveTool(props, state)
-
-    // Selections are event targets and need the cursor as well.
-    for (let selection of this.selections.children)
-      selection.cursor = (this.cursor === this.tool) ? null : this.cursor
     this.textLayer.sync(props, state)
+
+    // Subtle: a reshaped selection is shown ahead of the store. Drop
+    // the preview only once the store has the same shape; an earlier
+    // change, which was still being saved, may come back first!
+    if (this.reshape != null) {
+      let { id, polygon } = this.reshape
+      let saved = props.selections.find(s => s.id === id)?.polygon
+
+      if (saved == null || isEqual(saved, polygon))
+        this.reshape = null
+    }
   }
 
   update (dragState, textSelection) {
     if (this.selections.visible) {
-      this.selections.update(dragState)
-      this.handles.update(dragState)
+      let reshape = dragState?.reshape ?? this.reshape
+      this.selections.update(dragState, reshape)
+      this.handles.update(dragState, reshape)
     }
 
     if (this.overlay.visible) {

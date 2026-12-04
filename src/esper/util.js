@@ -25,6 +25,18 @@ export function getHandleMode (tool, alt = false) {
   }
 }
 
+const RESIZE = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize']
+
+export function getHandleCursor (handle, rotation = 0, mirror = false) {
+  if (handle == null) return null
+
+  let [h, v] = handle
+  if (!h && !v) return 'move'
+
+  let angle = Math.atan2(v, mirror ? -h : h) + rotation
+  return RESIZE[((Math.round(angle / (Math.PI / 4)) % 4) + 4) % 4]
+}
+
 export function constrain (pos, { left, top, bottom, right }) {
   pos.x = (restrict(pos.x, left, right))
   pos.y = (restrict(pos.y, top, bottom))
