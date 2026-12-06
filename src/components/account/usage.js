@@ -84,7 +84,8 @@ const UsageMeter = ({ id, limit, reset, scale, since, total }) => (
             limit,
             reset: (
               <RelativeDate threshold={86400 * 3} value={reset * 1000}/>
-            )
+            ),
+            total
           }}/>
       )}
     </p>
