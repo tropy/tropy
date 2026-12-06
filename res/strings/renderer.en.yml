@@ -351,6 +351,7 @@ en:
           daily: Daily
           weekly: Weekly
           monthly: Monthly
+          yearly: Yearly
         transcriptions:
           label: transcriptions
           loading: Loading…
