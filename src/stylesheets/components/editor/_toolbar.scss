@@ -79,6 +79,13 @@
         opacity: $editor-toolbar-blurred-opacity-darwin;
       }
     }
+
+    &.link {
+      .toolbar-left,
+      .input-group {
+        min-width: 0; // Shrink link target if needed
+      }
+    }
   }
 
   //&:hover {
@@ -88,7 +95,9 @@
   //}
 
   .link-target {
-    flex: 0 1 zoom($link-target-width);
+    flex: 0 1 auto;
+    width: zoom($link-target-width);
+    min-width: 0; // Shrink input if needed
     height: zoom($input-height-base);
     padding: 0 zoom($padding-base-horizontal);
     border-width: zoom(1px);
