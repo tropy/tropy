@@ -51,8 +51,8 @@
 
   .toolbar-context {
     position: absolute;
-    left: $default-spacing-x;
-    right: $default-spacing-x;
+    inset-inline: 0;
+    padding: inherit; // Follow the toolbar's padding (e.g., window controls)
     height: 100%;
     display: flex;
     justify-content: space-between;

@@ -49,10 +49,19 @@
     }
   }
 
-  .toolbar-right {
+  .toolbar {
     .side-by-side &,
     .notepad-maximized & {
       @include window-controls-right($space-lg);
+    }
+  }
+
+  .toolbar-right {
+    .frameless .side-by-side &,
+    .frameless .notepad-maximized & {
+      // Shrink and basis: Shrink before toolbar-left
+      flex: 1 1 0;
+      overflow: hidden;
     }
   }
 

@@ -19,12 +19,22 @@
       }
     }
 
-    .toolbar-right {
+    .toolbar {
       .project-mode:not(.item-mode-enter-active) &,
       .project-mode-enter-active & {
         @include window-controls-right($space-lg);
-      }
 
+        .toolbar-right {
+          .frameless & {
+            // Shrink and basis: Shrink before toolbar-left
+            flex: 1 1 0;
+            overflow: hidden;
+          }
+        }
+      }
+    }
+
+    .toolbar-right {
       .icon {
         & + .icon {
           margin-left: $space-sm;

@@ -423,17 +423,3 @@ $debug-color: #e55c5c;
     }
   }
 }
-
-// Aligns a toolbar's content with the window controls on the left, if any.
-$window-controls-left: if(
-  style(--window-controls-left > 0):
-    calc(var(--window-controls-left) - #{zoom($default-spacing-x)});
-  else: 0
-);
-
-// Aligns a toolbar's content with the window controls on the right, if any.
-$window-controls-right: if(
-  style(--window-controls-right > 0):
-    calc(var(--window-controls-right) - #{zoom($default-spacing-x)});
-  else: 0
-);

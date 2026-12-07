@@ -16,10 +16,16 @@
       height: zoom($toolbar-frameless-height);
     }
 
-    .toolbar-right {
-      .stacked .text-overlay-full &,
-      .side-by-side.esper-maximized & {
-        @include window-controls-right($space-lg);
+    .stacked .text-overlay-full &,
+    .side-by-side.esper-maximized & {
+      @include window-controls-right($space-lg);
+
+      .toolbar-right {
+        .frameless & {
+          // Shrink and basis: Shrink before toolbar-left
+          flex: 1 1 0;
+          overflow: hidden;
+        }
       }
     }
 

@@ -21,7 +21,7 @@
   }
 
   .panel-group-header {
-    .toolbar-left {
+    .toolbar {
       .item-mode &,
       .item-mode-enter-active & {
         @include window-controls-left($space-sm);
