@@ -82,6 +82,19 @@ describe('esper/SelectionHandles', () => {
     expect(handles.getLocalBounds()).to.include({ minX, maxX })
   })
 
+  it('enlarges the hovered vertex', () => {
+    let handles = sync({}, { alt: true })
+    handles.update()
+    let { minX, maxX } = handles.getLocalBounds()
+
+    handles.hovered = 0
+    handles.update()
+
+    let bounds = handles.getLocalBounds()
+    expect(bounds.minX).to.be.below(minX)
+    expect(bounds.maxX).to.equal(maxX)
+  })
+
   it('draws handles around the outline at a constant size', () => {
     for (let [state, margin] of [[{}, 4], [{ alt: true }, 2.5]]) {
       for (let zoom of [1, 2]) {

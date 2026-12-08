@@ -20,6 +20,7 @@ export default {
   HANDLE: {
     box: 7,
     vertex: 5,
+    hovered: 9,
     tolerance: 5,
     threshold: 3
   },

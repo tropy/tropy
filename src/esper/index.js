@@ -9,7 +9,8 @@ import { ESPER, SASS } from '../constants/index.js'
 import ARGS from '../args.js'
 import { cmdOrCtrlKey } from '../keymap.js'
 import {
-  adjustBox, bounds, fit, hitBox, isRectangle, rectangle, round, isEqual
+  adjustBox, area, bounds, fit, hitBox, hitPoint, isEqual, isRectangle,
+  movePoint, rectangle, round, split
 } from '../common/geometry.js'
 
 import {
@@ -178,8 +179,10 @@ export default class Esper extends EventEmitter {
 
       if (props.polygon && !isRectangle(props.polygon)) {
         let mask = new Graphics()
-          .poly(props.polygon.flat(), true)
-          .fill(0xffffff)
+
+        for (let points of split(props.polygon))
+          mask.poly(points.flat(), true).fill(0xffffff)
+
         photo.addChild(mask)
         photo.mask = mask
       }
@@ -759,21 +762,29 @@ export default class Esper extends EventEmitter {
 
   // Returns the part of the active selection's box at the pointer:
   // an edge, a corner or the interior. The interior counts only if
-  // the active selection is the target, that is, if the pointer is
-  // within its outline and no other selection lies on top.
+  // the active selection is the target
   getHandleAt ({ data, target }) {
     let { photo } = this
     let { handles } = photo
 
-    if (!handles.visible || handles.mode !== 'box') return null
+    if (!handles.visible) return null
 
     let selection = handles.current(photo.reshape)
     let { x, y } = data.getLocalPosition(photo)
+    let tolerance = ESPER.HANDLE.tolerance / photo.scale.y
 
-    let handle = hitBox(
-      selection,
-      [x, y],
-      ESPER.HANDLE.tolerance / photo.scale.y)
+    if (handles.mode !== 'box') {
+      if (selection == null || photo.tool !== ESPER.TOOL.ARROW) return null
+
+      let vertex = hitPoint(
+        selection.polygon ?? rectangle(selection),
+        [x, y],
+        tolerance)
+
+      return (vertex == null) ? null : { vertex }
+    }
+
+    let handle = hitBox(selection, [x, y], tolerance)
 
     if (handle == null) return null
 
@@ -789,9 +800,13 @@ export default class Esper extends EventEmitter {
 
     if (photo == null || (drag != null && drag.handle == null)) return
 
-    if (photo.handles.visible && photo.handles.mode === 'box')
+    let handle = drag?.handle ?? this.getHandleAt(event)
+
+    photo.handles.hovered = handle?.vertex ?? null
+
+    if (handle?.vertex == null && photo.handles.mode === 'box')
       photo.setCursor(getHandleCursor(
-        drag?.handle ?? this.getHandleAt(event),
+        handle,
         photo.rotation,
         photo.mirror) ?? undefined)
   }
@@ -803,6 +818,7 @@ export default class Esper extends EventEmitter {
 
   handleMouseLeave = () => {
     this.setHoveredSelection(null)
+    if (this.photo != null) this.photo.handles.hovered = null
     this.resume()
   }
 
@@ -826,7 +842,7 @@ export default class Esper extends EventEmitter {
     let modifier = event.shiftKey ? 'SHIFT' : cmdOrCtrlKey(event) ? 'META' : null
 
     if (this.isDoubleClick(tool)) {
-      if (handle?.[0] || handle?.[1])
+      if (handle?.[0] || handle?.[1] || handle?.vertex != null)
         return
 
       if (target instanceof Selection)
@@ -956,13 +972,12 @@ export default class Esper extends EventEmitter {
     }
 
     let { x, y } = data.getLocalPosition(this.photo)
+    let delta = { x: x - origin.mov.x, y: y - origin.mov.y }
+    let from = source.polygon ?? rectangle(source)
 
-    let box = adjustBox(source, handle, {
-      x: x - origin.mov.x,
-      y: y - origin.mov.y
-    }, imageBounds)
-
-    let polygon = fit(source.polygon ?? rectangle(source), source, box)
+    let polygon = (handle.vertex != null) ?
+      movePoint(from, handle.vertex, delta, imageBounds) :
+      fit(from, source, adjustBox(source, handle, delta, imageBounds))
 
     current.reshape = { ...source, ...bounds(polygon), polygon }
   }
@@ -975,6 +990,7 @@ export default class Esper extends EventEmitter {
     let from = source.polygon ?? rectangle(source)
 
     if (isEqual(polygon, from)) return
+    if (split(polygon).every(part => area(part) === 0)) return
 
     // Keep showing the new shape until the store has caught up.
     this.photo.reshape = { ...reshape, ...bounds(polygon), polygon }

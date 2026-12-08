@@ -376,7 +376,7 @@ async function mask (image, { x, y, width, height, polygon }) {
   let points = translate(polygon, { x: -x, y: -y })
   let svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`,
-    `<polygon points="${points.flat().join(' ')}"/>`,
+    `<polygon fill-rule="evenodd" points="${points.flat().join(' ')}"/>`,
     '</svg>'
   ].join('')
 

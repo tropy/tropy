@@ -2,7 +2,7 @@ import { Container, Graphics, Polygon } from 'pixi.js'
 import { BLANK } from '../common/util.js'
 import { ESPER } from '../constants/index.js'
 import { getActiveTool, getHandleMode, normalize } from './util.js'
-import { rectangle } from '../common/geometry.js'
+import { rectangle, split } from '../common/geometry.js'
 
 
 export class SelectionLayer extends Container {
@@ -83,9 +83,14 @@ export class SelectionLayer extends Container {
   }
 }
 
-const outline = ({ x, y, width, height, polygon }) =>
-  (polygon ?? ((width && height) ? rectangle({ x, y, width, height }) : null))
-    ?.flat()
+const points = ({ x, y, width, height, polygon }) =>
+  polygon ?? ((width && height) ? rectangle({ x, y, width, height }) : null)
+
+const outline = (data) =>
+  points(data)?.flat()
+
+const parts = (data) =>
+  split(points(data) ?? []).map(part => part.flat())
 
 
 export class Selection extends Graphics {
@@ -119,19 +124,22 @@ export class Selection extends Graphics {
   ) {
     this.clear()
 
-    let points = outline(data)
-    if (!points) return
+    let line = outline(data)
+    if (!line) return
 
     let colors = ESPER.COLOR.selection[state]
 
+    for (let part of (data === this.data) ? this.parts : parts(data))
+      this.poly(part, true).fill(colors.fill)
+
     this
-      .poly(points, true)
-      .fill(colors.fill)
+      .poly(line, true)
       .stroke({ width: scale, ...colors.line })
   }
 
   sync (data = BLANK) {
     this.data = data
+    this.parts = parts(data)
 
     if (this.isBlank || this.parent.eventMode !== 'none') {
       this.hitArea = null
@@ -160,18 +168,18 @@ export class SelectionOverlay extends Container {
 
     let scale = 1 / this.parent.scale.y
     let { bg } = this.parent
-    let points = outline(this.open)
 
     this.children[1]
-      .poly(points, true)
+      .poly(outline(this.open), true)
       .fill({ color: 0, alpha: 0 })
       .stroke({ width: scale, ...ESPER.COLOR.mask.line })
 
     this.children[0]
       .rect(0, 0, bg.width, bg.height)
       .fill(ESPER.COLOR.mask.fill)
-      .poly(points, true)
-      .cut()
+
+    for (let part of parts(this.open))
+      this.children[0].poly(part, true).cut()
   }
 
 
@@ -231,10 +239,17 @@ export class SelectionHandles extends Graphics {
           .stroke({ width: scale, ...line })
 
     } else {
-      for (let [x, y] of data.polygon ?? rectangle(data))
+      let points = data.polygon ?? rectangle(data)
+
+      for (let i = 0; i < points.length; ++i) {
+        let size = (i === this.hovered) ?
+          ESPER.HANDLE.hovered :
+          ESPER.HANDLE.vertex
+
         this
-          .square(x, y, ESPER.HANDLE.vertex * scale)
+          .square(...points[i], size * scale)
           .fill(line)
+      }
     }
   }
 

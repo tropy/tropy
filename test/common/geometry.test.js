@@ -1,5 +1,6 @@
 import {
-  adjustBox, close, fit, hitBox, isRectangle, open, rectangle
+  adjustBox, area, close, fit, hitBox, hitPoint, isRectangle, movePoint,
+  open, rectangle, split
 } from '#tropy/common/geometry.js'
 
 describe('geometry', () => {
@@ -60,6 +61,57 @@ describe('geometry', () => {
       expect(hitBox(box, [4, 4], 5)).to.eql([0, 0])
       expect(hitBox(box, [2, 4], 5)).to.eql([-1, 0])
       expect(hitBox(box, [-5, 13], 5)).to.eql([-1, 1])
+    })
+  })
+
+  describe('area', () => {
+    it('is zero for collapsed outlines', () => {
+      expect(area(TRIANGLE)).to.equal(450)
+      expect(area(TRIANGLE.toReversed())).to.equal(450)
+      expect(area([[10, 20], [40, 20], [25, 20]])).to.equal(0)
+    })
+  })
+
+  describe('split', () => {
+    it('keeps simple outlines', () => {
+      expect(split(TRIANGLE)).to.eql([TRIANGLE])
+    })
+
+    it('splits outlines where they cross themselves', () => {
+      expect(split([[0, 0], [10, 10], [10, 0], [0, 10]])).to.eql([
+        [[0, 0], [5, 5], [0, 5]],
+        [[10, 0], [10, 5], [5, 5]],
+        [[0, 5], [5, 5], [0, 10]],
+        [[5, 5], [10, 5], [10, 10]]
+      ])
+    })
+
+    it('leaves out areas enclosed twice', () => {
+      let parts = split([
+        [0, 0], [10, 0], [10, 10], [4, 10], [4, 4], [8, 4], [8, 8], [0, 8]
+      ])
+
+      expect(parts.reduce((sum, part) => sum + area(part), 0))
+        .to.equal(92 - 16)
+    })
+  })
+
+  describe('hitPoint', () => {
+    it('finds the closest point within the tolerance', () => {
+      expect(hitPoint(TRIANGLE, [42, 18], 3)).to.equal(1)
+      expect(hitPoint(TRIANGLE, [44, 20], 3)).to.be.null
+      expect(hitPoint([[0, 0], [4, 0]], [3, 0], 5)).to.equal(1)
+    })
+  })
+
+  describe('movePoint', () => {
+    it('moves one point within the maximum size', () => {
+      let max = { width: 100, height: 100 }
+
+      expect(movePoint(TRIANGLE, 2, { x: 5, y: -5 }, max))
+        .to.eql([[10, 20], [40, 20], [30, 45]])
+      expect(movePoint(TRIANGLE, 0, { x: -50, y: 500 }, max))
+        .to.eql([[0, 100], [40, 20], [25, 50]])
     })
   })
 

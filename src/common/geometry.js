@@ -48,6 +48,112 @@ export const bounds = (points) => {
   }
 }
 
+export const area = (points) =>
+  Math.abs(points.reduce((sum, [x, y], i) => {
+    let [nx, ny] = points[(i + 1) % points.length]
+    return sum + x * ny - nx * y
+  }, 0)) / 2
+
+// Splits an outline which crosses itself into simple parts, which
+// do not overlap and cover its inside by the even-odd rule: areas
+// enclosed twice are outside. Simple outlines are kept as they are.
+export function split (points) {
+  let edges = points.map((p, i) => [p, points[(i + 1) % points.length]])
+  let ys = new Set()
+
+  for (let i = 0; i < edges.length; ++i) {
+    for (let j = i + 2; j < edges.length; ++j) {
+      // The first and the last edge are neighbours too.
+      if (i === 0 && j === edges.length - 1) continue
+
+      let p = crossing(...edges[i], ...edges[j])
+      if (p != null) ys.add(p[1])
+    }
+  }
+
+  if (!ys.size) return [points]
+
+  for (let [, y] of points) ys.add(y)
+  ys = [...ys].sort((a, b) => a - b)
+
+  let parts = []
+
+  for (let k = 1; k < ys.length; ++k) {
+    let top = ys[k - 1]
+    let bottom = ys[k]
+
+    let spans = edges
+      .filter(([[, ay], [, by]]) =>
+        Math.min(ay, by) <= top && Math.max(ay, by) >= bottom)
+      .map(([a, b]) => [xAt(a, b, top), xAt(a, b, bottom)])
+      .sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]))
+
+    for (let i = 1; i < spans.length; i += 2) {
+      let [l, r] = [spans[i - 1], spans[i]]
+
+      parts.push([
+        [l[0], top],
+        ...(r[0] !== l[0] ? [[r[0], top]] : []),
+        [r[1], bottom],
+        ...(l[1] !== r[1] ? [[l[1], bottom]] : [])
+      ])
+    }
+  }
+
+  return parts
+}
+
+// Returns where the line through two points is at the given height.
+function xAt ([ax, ay], [bx, by], y) {
+  if (y === ay) return ax
+  if (y === by) return bx
+
+  return ax + (y - ay) * (bx - ax) / (by - ay)
+}
+
+// Returns the point where two segments cross each other
+function crossing ([ax, ay], [bx, by], [cx, cy], [dx, dy]) {
+  let d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx)
+  if (d === 0) return null
+
+  let t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d
+  let u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d
+
+  if (t <= 0 || t >= 1 || u <= 0 || u >= 1) return null
+
+  return [ax + t * (bx - ax), ay + t * (by - ay)]
+}
+
+// Returns the index of the point closest to the given position,
+// if it is within the tolerance on both axes; null otherwise.
+export function hitPoint (points, [px, py], tolerance = 0) {
+  let index = null
+  let min = Infinity
+
+  for (let i = 0; i < points.length; ++i) {
+    let dx = Math.abs(points[i][0] - px)
+    let dy = Math.abs(points[i][1] - py)
+    let distance = Math.max(dx, dy)
+
+    if (distance <= tolerance && distance < min) {
+      index = i
+      min = distance
+    }
+  }
+
+  return index
+}
+
+// Moves a single point, without leaving the given size.
+export function movePoint (points, index, delta, max) {
+  let [x, y] = points[index]
+
+  return points.with(index, [
+    restrict(x + delta.x, 0, max.width),
+    restrict(y + delta.y, 0, max.height)
+  ])
+}
+
 // Maps points from one box onto another.
 export const fit = (points, from, to) =>
   points.map(([x, y]) => [
