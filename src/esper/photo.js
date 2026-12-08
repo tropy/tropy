@@ -1,4 +1,6 @@
-import { Container, ColorMatrixFilter, Sprite, Rectangle } from 'pixi.js'
+import {
+  Container, ColorMatrixFilter, Graphics, Sprite, Rectangle
+} from 'pixi.js'
 import { AdjustmentFilter } from 'pixi-filters'
 import { SharpenFilter } from './filter/index.js'
 import {
@@ -9,7 +11,6 @@ import { constrain, getActiveTool } from './util.js'
 import { getResolution } from '../dom.js'
 import { deg, isHorizontal } from '../common/math.js'
 import { ESPER } from '../constants/index.js'
-import { isEqual } from '../common/geometry.js'
 
 
 const NEGATIVE = [
@@ -55,6 +56,13 @@ export class Photo extends Container {
 
     this.selections = new SelectionLayer()
     this.addChild(this.selections)
+
+    // New selections, shown as they were drawn until the store
+    // has a selection in their place.
+    this.created = []
+    this.pending = new Graphics()
+    this.pending.eventMode = 'none'
+    this.addChild(this.pending)
 
     this.handles = new SelectionHandles()
     this.addChild(this.handles)
@@ -295,23 +303,28 @@ export class Photo extends Container {
     this.tool = getActiveTool(props, state)
     this.textLayer.sync(props, state)
 
-    // Subtle: a reshaped selection is shown ahead of the store. Drop
-    // the preview only once the store has the same shape; an earlier
-    // change, which was still being saved, may come back first!
-    if (this.reshape != null) {
-      let { id, polygon } = this.reshape
-      let saved = props.selections.find(s => s.id === id)?.polygon
-
-      if (saved == null || isEqual(saved, polygon))
-        this.reshape = null
-    }
+    this.created = this.created.filter(({ x, y, width, height }) =>
+      !props.selections.some(s =>
+        s.x === x && s.y === y && s.width === width && s.height === height))
   }
 
   update (dragState, textSelection) {
+    this.pending.clear()
+
     if (this.selections.visible) {
-      let reshape = dragState?.reshape ?? this.reshape
-      this.selections.update(dragState, reshape)
-      this.handles.update(dragState, reshape)
+      let last = this.created.at(-1)
+      let { fill, line } = ESPER.COLOR.selection.live
+
+      for (let { x, y, width, height } of this.created)
+        this.pending
+          .rect(x, y, width, height)
+          .fill(fill)
+          .stroke({ width: 1 / this.scale.y, ...line })
+
+      this.selections.update(dragState, dragState?.reshape)
+      this.handles.update(
+        dragState ?? (last && { selection: last, tool: ESPER.TOOL.SELECT }),
+        dragState?.reshape)
     }
 
     if (this.overlay.visible) {

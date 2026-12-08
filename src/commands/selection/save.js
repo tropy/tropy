@@ -1,4 +1,4 @@
-import { call, select } from 'redux-saga/effects'
+import { call, put, select } from 'redux-saga/effects'
 import { Command } from '../command.js'
 import { SELECTION } from '../../constants/index.js'
 import { pick } from '../../common/util.js'
@@ -19,19 +19,33 @@ export class Save extends Command {
     let original = yield select(state =>
       pick(state.selections[id], Object.keys(data)))
 
+    this.original = original
+
+    yield put(act.bulk.update([[id], withBounds(data)]))
+
     yield call(db.transaction, tx =>
       mod.selection.save(tx, { id, timestamp: meta.now, ...data }))
 
     this.undo = act.save({ id, data: original })
 
-    if (data.polygon == null)
-      return { id, ...data }
-
-    if (original.polygon == null || !isEqual(data.polygon, original.polygon))
+    if (data.polygon != null &&
+      (original.polygon == null || !isEqual(data.polygon, original.polygon)))
       this.meta = { consolidate: true }
 
-    return { id, ...data, ...bounds(data.polygon) }
+    return { id, ...withBounds(data) }
+  }
+
+  *abort () {
+    if (this.original) {
+      yield put(act.bulk.update([
+        [this.action.payload.id],
+        withBounds(this.original)
+      ]))
+    }
   }
 }
+
+const withBounds = (data) =>
+  (data.polygon == null) ? data : { ...data, ...bounds(data.polygon) }
 
 Save.register(SELECTION.SAVE)

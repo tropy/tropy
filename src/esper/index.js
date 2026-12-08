@@ -762,14 +762,14 @@ export default class Esper extends EventEmitter {
 
   // Returns the part of the active selection's box at the pointer:
   // an edge, a corner or the interior. The interior counts only if
-  // the active selection is the target
+  // the active selection is the target.
   getHandleAt ({ data, target }) {
     let { photo } = this
     let { handles } = photo
 
     if (!handles.visible) return null
 
-    let selection = handles.current(photo.reshape)
+    let selection = handles.data
     let { x, y } = data.getLocalPosition(photo)
     let tolerance = ESPER.HANDLE.tolerance / photo.scale.y
 
@@ -951,7 +951,7 @@ export default class Esper extends EventEmitter {
         y: data.global.y,
         mov: data.getLocalPosition(photo)
       },
-      source: photo.handles.current(photo.reshape),
+      source: photo.handles.data,
       imageBounds: {
         width: photo.getWidth(1),
         height: photo.getHeight(1)
@@ -991,9 +991,6 @@ export default class Esper extends EventEmitter {
 
     if (isEqual(polygon, from)) return
     if (split(polygon).every(part => area(part) === 0)) return
-
-    // Keep showing the new shape until the store has caught up.
-    this.photo.reshape = { ...reshape, ...bounds(polygon), polygon }
 
     this.emit('selection-reshape', { id: reshape.id, polygon })
   }
@@ -1037,8 +1034,10 @@ export default class Esper extends EventEmitter {
         this.commitTextSelection.flush()
         break
       case ESPER.TOOL.SELECT:
-        if (selection.width && selection.height)
+        if (selection.width && selection.height) {
+          this.photo.created.push(selection)
           this.emit('selection-create', selection)
+        }
         break
     }
   }
