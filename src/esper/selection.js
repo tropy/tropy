@@ -105,7 +105,7 @@ export class Selection extends Graphics {
   }
 
   get isHovered () {
-    return this === this.parent.hovered
+    return !this.isBlank && this.data.id === this.parent.hovered
   }
 
   get isActive () {

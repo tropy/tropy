@@ -17,4 +17,16 @@ describe('esper/SelectionLayer', () => {
     expect(layer.children.slice(0, 3).map(child => child.data.id))
       .to.eql([1, 3, 2])
   })
+
+  it('keeps the hovered selection when the list changes', () => {
+    let layer = new SelectionLayer()
+    let tool = ESPER.TOOL.ARROW
+
+    layer.sync({ selections: [large, small], tool }, {})
+    layer.hovered = large.id
+    expect(layer.children[0]).to.have.property('isHovered', true)
+
+    layer.sync({ selections: [small], tool }, {})
+    expect(layer.children[0]).to.have.property('isHovered', false)
+  })
 })

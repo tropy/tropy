@@ -826,7 +826,9 @@ export default class Esper extends EventEmitter {
     if (this.photo == null) return
 
     this.photo.selections.hovered =
-      (target instanceof Selection && !this.drag.current) ? target : null
+      (target instanceof Selection && !this.drag.current) ?
+        target.data.id :
+        null
   }
 
   handleMouseDown = (event) => {
