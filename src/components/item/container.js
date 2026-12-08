@@ -122,6 +122,7 @@ class Item extends React.PureComponent {
               onPhotoError={this.props.onPhotoError}
               onSelect={this.props.onPhotoSelect}
               onSelectionCreate={this.props.onSelectionCreate}
+              onSelectionDelete={this.props.onSelectionDelete}
               onSelectionReshape={this.props.onSelectionReshape}/>
           </Resizable>
         )}
@@ -156,6 +157,10 @@ export const ItemContainer = connect(
   dispatch => ({
     onSelectionCreate (...args) {
       dispatch(act.selection.create(...args))
+    },
+
+    onSelectionDelete (...args) {
+      dispatch(act.selection.delete(...args))
     },
 
     onSelectionReshape ({ id, polygon }) {

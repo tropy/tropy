@@ -603,6 +603,15 @@ export class Esper extends React.Component {
           if (this.state.activeSelection == null) return
           this.setState({ activeSelection: null })
           break
+        case 'delete':
+          if (this.props.isReadOnly || this.state.activeSelection == null)
+            return
+          this.props.onSelectionDelete({
+            photo: this.props.photo.id,
+            selections: [this.state.activeSelection]
+          })
+          this.setState({ activeSelection: null })
+          break
         default:
           return
       }
