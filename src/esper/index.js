@@ -803,7 +803,7 @@ export default class Esper extends EventEmitter {
 
     if (photo == null) return
 
-    if (photo.draft != null)
+    if (photo.preview.draft != null)
       return photo.setCursor(
         this.isDraftClosing(event.data) ? 'vertex' : undefined)
 
@@ -828,8 +828,8 @@ export default class Esper extends EventEmitter {
     this.setHoveredSelection(event.target)
     this.setHandleCursor(event)
 
-    if (this.photo?.draft != null) {
-      this.photo.pointer = event.data.getLocalPosition(this.photo)
+    if (this.photo?.preview.draft != null) {
+      this.photo.preview.pointer = event.data.getLocalPosition(this.photo)
       this.resume()
     }
   }
@@ -839,7 +839,7 @@ export default class Esper extends EventEmitter {
     if (this.photo != null) {
       this.photo.handles.hovered = null
       this.photo.handles.ghost = null
-      this.photo.pointer = null
+      this.photo.preview.pointer = null
     }
     this.resume()
   }
@@ -864,7 +864,7 @@ export default class Esper extends EventEmitter {
     let tool = this.photo?.tool
 
     if (tool === ESPER.TOOL.SELECT &&
-      (this.photo.draft != null || event.altKey))
+      (this.photo.preview.draft != null || event.altKey))
       return this.handleDraftClick(data)
 
     let handle = this.getHandleAt(event)
@@ -976,7 +976,8 @@ export default class Esper extends EventEmitter {
   // True if the pointer is on the first point of an outline
   // which has enough points to be closed.
   isDraftClosing (data) {
-    let { draft, scale } = this.photo
+    let { preview, scale } = this.photo
+    let { draft } = preview
     let { x, y } = data.getLocalPosition(this.photo)
 
     return draft.length > 2 && hitPoint(
@@ -987,10 +988,11 @@ export default class Esper extends EventEmitter {
   // if necessary; a click on the first point closes the outline.
   handleDraftClick (data) {
     let { photo } = this
+    let { preview } = photo
 
-    if (photo.draft == null) {
+    if (preview.draft == null) {
       this.emit('selection-activate', null)
-      photo.draft = []
+      preview.draft = []
     }
 
     if (this.isDraftClosing(data))
@@ -998,33 +1000,33 @@ export default class Esper extends EventEmitter {
 
     let { x, y } = data.getLocalPosition(photo)
 
-    photo.pointer = { x, y }
-    photo.draft.push([
+    preview.pointer = { x, y }
+    preview.draft.push([
       restrict(x, 0, photo.getWidth(1)),
       restrict(y, 0, photo.getHeight(1))
     ])
   }
 
   handleDraftStop () {
-    let { photo } = this
+    let { preview } = this.photo
 
-    let polygon = round(photo.draft).filter((point, i, points) =>
+    let polygon = round(preview.draft).filter((point, i, points) =>
       !isEqual([point], [points.at(i - 1)]))
 
     if (split(polygon).every(part => area(part) === 0)) return
 
     let selection = { ...bounds(polygon), polygon }
 
-    photo.draft = null
-    photo.created.push(selection)
+    preview.draft = null
+    preview.created.push(selection)
     this.emit('selection-create', selection)
   }
 
   // Discards the outline in progress. Returns false if there is none.
   cancelDraft () {
-    if (this.photo?.draft == null) return false
+    if (this.photo?.preview.draft == null) return false
 
-    this.photo.draft = null
+    this.photo.preview.draft = null
     this.refreshCursor()
     this.resume()
     return true
@@ -1033,10 +1035,10 @@ export default class Esper extends EventEmitter {
   // Removes the last point of the outline in progress; the outline
   // is discarded with its only point. Returns false if there is none.
   undoDraft () {
-    if (this.photo?.draft == null) return false
-    if (this.photo.draft.length < 2) return this.cancelDraft()
+    if (this.photo?.preview.draft == null) return false
+    if (this.photo.preview.draft.length < 2) return this.cancelDraft()
 
-    this.photo.draft.pop()
+    this.photo.preview.draft.pop()
     this.resume()
     return true
   }
@@ -1178,7 +1180,7 @@ export default class Esper extends EventEmitter {
           return this.handleVertexRemove(this.drag.current.vertex)
 
         if (selection.width && selection.height) {
-          this.photo.created.push(selection)
+          this.photo.preview.created.push(selection)
           this.emit('selection-create', selection)
         }
         break

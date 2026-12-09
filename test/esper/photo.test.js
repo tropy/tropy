@@ -9,16 +9,16 @@ describe('esper/Photo', () => {
       let second = { x: 5, y: 6, width: 7, height: 8 }
       let props = { selections: [], tool: ESPER.TOOL.SELECT }
 
-      photo.created.push(first, second)
+      photo.preview.created.push(first, second)
 
       photo.sync(props, { width: 100, height: 100 })
-      expect(photo.created).to.eql([first, second])
+      expect(photo.preview.created).to.eql([first, second])
 
       photo.sync({ ...props, selections: [{ id: 1, ...first }] }, {
         width: 100,
         height: 100
       })
-      expect(photo.created).to.eql([second])
+      expect(photo.preview.created).to.eql([second])
 
       photo.destroy()
     })

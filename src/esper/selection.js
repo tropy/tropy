@@ -195,6 +195,66 @@ export class SelectionOverlay extends Container {
 }
 
 
+export class SelectionPreview extends Graphics {
+  constructor () {
+    super()
+    this.eventMode = 'none'
+    this.created = []
+    this.draft = null
+    this.pointer = null
+  }
+
+  sync (props) {
+    this.visible = this.parent.selections.visible
+
+    if (props.tool !== ESPER.TOOL.SELECT || props.selection != null)
+      this.draft = null
+
+    this.created = this.created.filter(({ x, y, width, height }) =>
+      !props.selections.some(s =>
+        s.x === x && s.y === y && s.width === width && s.height === height))
+  }
+
+  update () {
+    this.clear()
+
+    let scale = 1 / this.parent.scale.y
+    let { fill, line } = ESPER.COLOR.selection.live
+
+    for (let data of this.created) {
+      for (let part of parts(data))
+        this.poly(part, true).fill(fill)
+
+      this
+        .poly(outline(data), true)
+        .stroke({ width: scale, ...line })
+    }
+
+    if (this.draft == null) return
+
+    let [first, ...rest] = this.draft
+
+    this.moveTo(...first)
+
+    for (let point of rest)
+      this.lineTo(...point)
+
+    if (this.pointer != null)
+      this.lineTo(this.pointer.x, this.pointer.y)
+
+    this.stroke({ width: scale, ...line })
+
+    for (let [x, y] of this.draft) {
+      let size = ESPER.HANDLE.vertex * scale
+
+      this
+        .rect(x - size / 2, y - size / 2, size, size)
+        .fill(ESPER.COLOR.handle.line)
+    }
+  }
+}
+
+
 export class SelectionHandles extends Graphics {
   constructor () {
     super()
