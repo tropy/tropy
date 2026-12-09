@@ -82,7 +82,7 @@ program
         mergeMacSigningOptions(opts, args)
       }
 
-      if (opts.platform === 'win32' && process.env.WIN_SIGN_CRED) {
+      if (opts.platform === 'win32' && process.env.WIN_SIGN_BACKEND) {
         opts.windowsSign = {
           hookModulePath: join(ROOT, 'vendor', 'sign-win32.cjs')
         }

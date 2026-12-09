@@ -28,6 +28,12 @@ jobs:
     name: ${{ matrix.image }} ${{ matrix.arch }} ${{ matrix.tag }}
     runs-on: ${{ matrix.image }}
     environment: release
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      # Phase 1: betas sign with Azure Artifact Signing, stable with SSL.com
+      WIN_SIGN_BACKEND: ${{ contains(github.ref_name, '-beta') && 'azure' || 'sslcom' }}
 
     strategy:
       fail-fast: false
@@ -180,6 +186,49 @@ jobs:
           WIN_SIGN_TOTP: ${{ secrets.WIN_SIGN_TOTP }}
           WIN_SIGN_USER: ${{ secrets.WIN_SIGN_USER }}
           WIN_SIGN_PASS: ${{ secrets.WIN_SIGN_PASS }}
+
+      - name: Verify Windows code signatures
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $pkg = Join-Path $env:RUNNER_TEMP nupkg
+          New-Item -ItemType Directory -Force $pkg | Out-Null
+          foreach ($nupkg in Get-ChildItem dist/*.nupkg) {
+            # Windows' tar (bsdtar) extracts zip files
+            & "$env:SystemRoot\System32\tar.exe" -xf $nupkg.FullName -C $pkg
+          }
+
+          $files = @(Get-ChildItem dist/setup-*.exe) +
+            @(Get-ChildItem $pkg -Recurse -Include *.exe, *.dll, *.node)
+          $failed = 0
+
+          $results = foreach ($file in $files) {
+            $sig = Get-AuthenticodeSignature $file.FullName
+            # Our certificates are short-lived: the timestamp keeps them valid.
+            $ok = $sig.Status -eq 'Valid' -and ($sig.TimeStamperCertificate -or
+              $sig.SignerCertificate.Subject -notmatch 'Corporation for Digital Scholarship')
+
+            if (-not $ok) {
+              $msg = "$($file.Name): $($sig.Status), timestamp: $([bool]$sig.TimeStamperCertificate)"
+              # Stable releases (SSL.com) don't sign DLLs yet.
+              if ($file.Extension -eq '.dll' -and $env:WIN_SIGN_BACKEND -ne 'azure') {
+                Write-Output "::warning::$msg"
+              } else {
+                Write-Output "::error::$msg"
+                $failed++
+              }
+            }
+
+            [pscustomobject]@{
+              File = $file.Name
+              Status = $sig.Status
+              Timestamp = [bool]$sig.TimeStamperCertificate
+              Signer = $sig.SignerCertificate.Subject
+            }
+          }
+
+          $results | Format-Table -AutoSize | Out-String -Width 400
+          if ($failed) { exit 1 }
 
       - name: Upload Linux release assets
         if: runner.os == 'Linux'

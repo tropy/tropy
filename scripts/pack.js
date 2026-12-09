@@ -334,10 +334,20 @@ const exports = {
     let windowsSign
 
     if (sign) {
-      check(process.env.WIN_SIGN_CRED, 'missing credential id')
-      check(process.env.WIN_SIGN_USER, 'missing sigining user name')
-      check(process.env.WIN_SIGN_PASS, 'missing signing password')
-      check(process.env.WIN_SIGN_TOTP, 'missing signing TOTP secret')
+      let backend = process.env.WIN_SIGN_BACKEND
+
+      // The hook's errors are not reported by electron-winstaller,
+      // so we check the signing setup here.
+      if (backend === 'azure') {
+        check(process.env.ACTIONS_ID_TOKEN_REQUEST_URL,
+          'missing GitHub OIDC token (id-token: write)')
+      } else {
+        check(backend === 'sslcom', `unknown signing backend: ${backend}`)
+        check(process.env.WIN_SIGN_CRED, 'missing credential id')
+        check(process.env.WIN_SIGN_USER, 'missing sigining user name')
+        check(process.env.WIN_SIGN_PASS, 'missing signing password')
+        check(process.env.WIN_SIGN_TOTP, 'missing signing TOTP secret')
+      }
 
       windowsSign = {
         hookModulePath: join(ROOT, 'vendor', 'sign-win32.cjs')
