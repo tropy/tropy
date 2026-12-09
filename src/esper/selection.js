@@ -215,7 +215,7 @@ export class SelectionHandles extends Graphics {
     this.clear()
 
     let isLive =
-      tool === ESPER.TOOL.SELECT && selection.width && selection.height
+      tool === ESPER.TOOL.SELECT && selection?.width && selection.height
     let data = isLive ? normalize(selection) : this.current(reshape)
 
     this.visible = data != null && this.mode != null
@@ -250,6 +250,12 @@ export class SelectionHandles extends Graphics {
           .square(...points[i], size * scale)
           .fill(line)
       }
+
+      if (this.ghost != null && !isLive)
+        this
+          .square(...this.ghost, ESPER.HANDLE.vertex * scale)
+          .fill(fill)
+          .stroke({ width: scale, ...line })
     }
   }
 

@@ -144,6 +144,36 @@ export function hitPoint (points, [px, py], tolerance = 0) {
   return index
 }
 
+// Returns the edge closest to the given position, if it is within
+// the tolerance: the index of the point the edge starts at and the
+// point on the edge next to the position; null otherwise.
+export function hitEdge (points, [px, py], tolerance = 0) {
+  let hit = null
+  let min = Infinity
+
+  for (let i = 0; i < points.length; ++i) {
+    let [ax, ay] = points[i]
+    let [bx, by] = points[(i + 1) % points.length]
+    let dx = bx - ax
+    let dy = by - ay
+    let length = dx * dx + dy * dy
+
+    let t = length ?
+      restrict(((px - ax) * dx + (py - ay) * dy) / length, 0, 1) :
+      0
+
+    let point = [ax + t * dx, ay + t * dy]
+    let distance = Math.hypot(px - point[0], py - point[1])
+
+    if (distance <= tolerance && distance < min) {
+      hit = { index: i, point }
+      min = distance
+    }
+  }
+
+  return hit
+}
+
 // Moves a single point, without leaving the given size.
 export function movePoint (points, index, delta, max) {
   let [x, y] = points[index]

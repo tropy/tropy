@@ -1,5 +1,6 @@
 import {
-  adjustBox, area, close, fit, hitBox, hitPoint, isRectangle, movePoint,
+  adjustBox, area, close, fit, hitBox, hitEdge, hitPoint, isRectangle,
+  movePoint,
   open, rectangle, split
 } from '#tropy/common/geometry.js'
 
@@ -101,6 +102,16 @@ describe('geometry', () => {
       expect(hitPoint(TRIANGLE, [42, 18], 3)).to.equal(1)
       expect(hitPoint(TRIANGLE, [44, 20], 3)).to.be.null
       expect(hitPoint([[0, 0], [4, 0]], [3, 0], 5)).to.equal(1)
+    })
+  })
+
+  describe('hitEdge', () => {
+    it('finds the closest edge and the point on it', () => {
+      expect(hitEdge(TRIANGLE, [20, 22], 3))
+        .to.eql({ index: 0, point: [20, 20] })
+      expect(hitEdge(TRIANGLE, [20, 24], 3)).to.be.null
+      expect(hitEdge(TRIANGLE, [8, 19], 3))
+        .to.eql({ index: 0, point: [10, 20] })
     })
   })
 
