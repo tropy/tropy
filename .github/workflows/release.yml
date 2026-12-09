@@ -196,6 +196,7 @@ jobs:
           foreach ($nupkg in Get-ChildItem dist/*.nupkg) {
             # Windows' tar (bsdtar) extracts zip files
             & "$env:SystemRoot\System32\tar.exe" -xf $nupkg.FullName -C $pkg
+            if ($LASTEXITCODE) { exit 1 }
           }
 
           $files = @(Get-ChildItem dist/setup-*.exe) +

@@ -30,16 +30,18 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 26
+      - name: Setup npm
+        run: npm install -g npm@12
       - name: Setup Java for code signing
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
 
+      - name: Install NPM modules
+        run: npm clean-install --no-progress --ignore-scripts
       - name: Fetch unsigned Electron binaries
-        run: |
-          npm clean-install --no-progress --ignore-scripts
-          npx electron --no-sandbox -v
+        run: npx electron --no-sandbox -v
 
       - name: Sign samples
         shell: pwsh
