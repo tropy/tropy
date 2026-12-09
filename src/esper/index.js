@@ -814,13 +814,14 @@ export default class Esper extends EventEmitter {
 
     if (drag != null && drag.handle == null) return
 
-    if (photo.handles.mode === 'box')
+    // Subtle: the mode may change during a drag, the handle does not.
+    if (handle != null && !Array.isArray(handle))
+      photo.setCursor('vertex')
+    else
       photo.setCursor(getHandleCursor(
         handle,
         photo.rotation,
         photo.mirror) ?? undefined)
-    else
-      photo.setCursor((handle != null) ? 'vertex' : undefined)
   }
 
   handleMouseMove = (event) => {

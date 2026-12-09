@@ -211,8 +211,13 @@ export class SelectionHandles extends Graphics {
     this.visible = this.data != null && this.mode != null
   }
 
-  update ({ selection, tool } = BLANK, reshape) {
+  update ({ handle, selection, tool } = BLANK, reshape) {
     this.clear()
+
+    // Subtle: a drag keeps the mode it started in.
+    let mode = (handle == null) ?
+      this.mode :
+      Array.isArray(handle) ? 'box' : 'vertices'
 
     let isLive =
       tool === ESPER.TOOL.SELECT && selection?.width && selection.height
@@ -220,14 +225,14 @@ export class SelectionHandles extends Graphics {
       { ...normalize(selection), polygon: selection.polygon } :
       this.current(reshape)
 
-    this.visible = data != null && this.mode != null
+    this.visible = data != null && mode != null
 
     if (!this.visible || this.parent == null) return
 
     let scale = 1 / this.parent.scale.y
     let { line, fill } = ESPER.COLOR.handle
 
-    if (this.mode === 'box') {
+    if (mode === 'box') {
       let box = rectangle(data)
 
       this
