@@ -216,7 +216,9 @@ export class SelectionHandles extends Graphics {
 
     let isLive =
       tool === ESPER.TOOL.SELECT && selection?.width && selection.height
-    let data = isLive ? normalize(selection) : this.current(reshape)
+    let data = isLive ?
+      { ...normalize(selection), polygon: selection.polygon } :
+      this.current(reshape)
 
     this.visible = data != null && this.mode != null
 

@@ -11,6 +11,7 @@ import { constrain, getActiveTool } from './util.js'
 import { getResolution } from '../dom.js'
 import { deg, isHorizontal } from '../common/math.js'
 import { ESPER } from '../constants/index.js'
+import { rectangle, split } from '../common/geometry.js'
 
 
 const NEGATIVE = [
@@ -60,6 +61,10 @@ export class Photo extends Container {
     // New selections, shown as they were drawn until the store
     // has a selection in their place.
     this.created = []
+
+    // The outline being drawn point by point, if any.
+    this.draft = null
+    this.pointer = null
     this.pending = new Graphics()
     this.pending.eventMode = 'none'
     this.addChild(this.pending)
@@ -113,9 +118,13 @@ export class Photo extends Container {
   get defaultCursor () {
     let { visible, mode } = this.handles
 
-    return (visible && mode === 'vertices' && this.#tool === ESPER.TOOL.ARROW) ?
-      'vertex' :
-      this.#tool
+    if (visible && mode === 'vertices' && this.#tool === ESPER.TOOL.ARROW)
+      return 'vertex'
+
+    if (this.alt && this.draft == null && this.#tool === ESPER.TOOL.SELECT)
+      return 'vertex'
+
+    return this.#tool
   }
 
   getWidth (zoom = this.scale.y) {
@@ -297,11 +306,15 @@ export class Photo extends Container {
     this.#width = width
     this.#height = height
 
+    this.alt = state.alt
     this.selections.sync(props, state)
     this.handles.sync(props, state)
     this.overlay.sync(props, state)
     this.tool = getActiveTool(props, state)
     this.textLayer.sync(props, state)
+
+    if (props.tool !== ESPER.TOOL.SELECT || props.selection != null)
+      this.draft = null
 
     this.created = this.created.filter(({ x, y, width, height }) =>
       !props.selections.some(s =>
@@ -315,11 +328,19 @@ export class Photo extends Container {
       let last = this.created.at(-1)
       let { fill, line } = ESPER.COLOR.selection.live
 
-      for (let { x, y, width, height } of this.created)
+      for (let { polygon, ...rect } of this.created) {
+        polygon ??= rectangle(rect)
+
+        for (let part of split(polygon))
+          this.pending.poly(part.flat(), true).fill(fill)
+
         this.pending
-          .rect(x, y, width, height)
-          .fill(fill)
+          .poly(polygon.flat(), true)
           .stroke({ width: 1 / this.scale.y, ...line })
+      }
+
+      if (this.draft != null)
+        this.drawDraft()
 
       this.selections.update(dragState, dragState?.reshape)
       this.handles.update(
@@ -333,6 +354,30 @@ export class Photo extends Container {
 
     if (this.textLayer.visible) {
       this.textLayer.update(textSelection)
+    }
+  }
+
+  drawDraft () {
+    let scale = 1 / this.scale.y
+    let { line } = ESPER.COLOR.selection.live
+    let [first, ...rest] = this.draft
+
+    this.pending.moveTo(...first)
+
+    for (let point of rest)
+      this.pending.lineTo(...point)
+
+    if (this.pointer != null)
+      this.pending.lineTo(this.pointer.x, this.pointer.y)
+
+    this.pending.stroke({ width: scale, ...line })
+
+    for (let [x, y] of this.draft) {
+      let size = ESPER.HANDLE.vertex * scale
+
+      this.pending
+        .rect(x - size / 2, y - size / 2, size, size)
+        .fill(ESPER.COLOR.handle.line)
     }
   }
 }

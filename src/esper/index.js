@@ -803,6 +803,10 @@ export default class Esper extends EventEmitter {
 
     if (photo == null) return
 
+    if (photo.draft != null)
+      return photo.setCursor(
+        this.isDraftClosing(event.data) ? 'vertex' : undefined)
+
     let handle = (drag != null) ? drag.handle : this.getHandleAt(event)
 
     photo.handles.hovered = handle?.vertex ?? null
@@ -822,6 +826,11 @@ export default class Esper extends EventEmitter {
   handleMouseMove = (event) => {
     this.setHoveredSelection(event.target)
     this.setHandleCursor(event)
+
+    if (this.photo?.draft != null) {
+      this.photo.pointer = event.data.getLocalPosition(this.photo)
+      this.resume()
+    }
   }
 
   handleMouseLeave = () => {
@@ -829,6 +838,7 @@ export default class Esper extends EventEmitter {
     if (this.photo != null) {
       this.photo.handles.hovered = null
       this.photo.handles.ghost = null
+      this.photo.pointer = null
     }
     this.resume()
   }
@@ -851,6 +861,11 @@ export default class Esper extends EventEmitter {
     this.resume()
 
     let tool = this.photo?.tool
+
+    if (tool === ESPER.TOOL.SELECT &&
+      (this.photo.draft != null || event.altKey))
+      return this.handleDraftClick(data)
+
     let handle = this.getHandleAt(event)
     let modifier = event.shiftKey ? 'SHIFT' : cmdOrCtrlKey(event) ? 'META' : null
 
@@ -956,6 +971,74 @@ export default class Esper extends EventEmitter {
   }
 
   drag = createDragHandler(this)
+
+  // True if the pointer is on the first point of an outline
+  // which has enough points to be closed.
+  isDraftClosing (data) {
+    let { draft, scale } = this.photo
+    let { x, y } = data.getLocalPosition(this.photo)
+
+    return draft.length > 2 && hitPoint(
+      [draft[0]], [x, y], ESPER.HANDLE.tolerance / scale.y) != null
+  }
+
+  // Adds a point to the outline in progress, starting a new one
+  // if necessary; a click on the first point closes the outline.
+  handleDraftClick (data) {
+    let { photo } = this
+
+    if (photo.draft == null) {
+      this.emit('selection-activate', null)
+      photo.draft = []
+    }
+
+    if (this.isDraftClosing(data))
+      return this.handleDraftStop()
+
+    let { x, y } = data.getLocalPosition(photo)
+
+    photo.pointer = { x, y }
+    photo.draft.push([
+      restrict(x, 0, photo.getWidth(1)),
+      restrict(y, 0, photo.getHeight(1))
+    ])
+  }
+
+  handleDraftStop () {
+    let { photo } = this
+
+    let polygon = round(photo.draft).filter((point, i, points) =>
+      !isEqual([point], [points.at(i - 1)]))
+
+    if (split(polygon).every(part => area(part) === 0)) return
+
+    let selection = { ...bounds(polygon), polygon }
+
+    photo.draft = null
+    photo.created.push(selection)
+    this.emit('selection-create', selection)
+  }
+
+  // Discards the outline in progress. Returns false if there is none.
+  cancelDraft () {
+    if (this.photo?.draft == null) return false
+
+    this.photo.draft = null
+    this.refreshCursor()
+    this.resume()
+    return true
+  }
+
+  // Removes the last point of the outline in progress; the outline
+  // is discarded with its only point. Returns false if there is none.
+  undoDraft () {
+    if (this.photo?.draft == null) return false
+    if (this.photo.draft.length < 2) return this.cancelDraft()
+
+    this.photo.draft.pop()
+    this.resume()
+    return true
+  }
 
   handleVertexAdd (data, { edge, point }) {
     let selection = this.photo.handles.data

@@ -519,9 +519,30 @@ export class Esper extends React.Component {
     })
   }
 
-  handleSelectionReshape = (payload) => {
-    if (!this.props.isReadOnly)
-      this.props.onSelectionReshape(payload)
+  clearSelection () {
+    if (this.esper.current.cancelDraft()) return true
+    if (this.state.activeSelection == null) return false
+
+    this.setState({ activeSelection: null })
+    return true
+  }
+
+  deleteSelection () {
+    if (this.esper.current.undoDraft()) return true
+    if (this.props.isReadOnly || this.state.activeSelection == null)
+      return false
+
+    this.props.onSelectionDelete({
+      photo: this.props.photo.id,
+      selections: [this.state.activeSelection]
+    })
+    this.setState({ activeSelection: null })
+    return true
+  }
+
+  handleSelectionReshape = (selection) => {
+    if (this.props.isReadOnly) return
+    this.props.onSelectionReshape(selection)
   }
 
   handleTextureChange = (isTextureReady) => {
@@ -538,7 +559,7 @@ export class Esper extends React.Component {
         this.setState({ alt: true })
 
       // Keep the alt key from activating the window menu
-      if (this.state.activeSelection != null)
+      if (this.state.activeSelection != null || this.tool === TOOL.SELECT)
         event.preventDefault()
     }
 
@@ -600,17 +621,10 @@ export class Esper extends React.Component {
           this.handleToolChange(TOOL.SELECT)
           break
         case 'clear':
-          if (this.state.activeSelection == null) return
-          this.setState({ activeSelection: null })
+          if (!this.clearSelection()) return
           break
         case 'delete':
-          if (this.props.isReadOnly || this.state.activeSelection == null)
-            return
-          this.props.onSelectionDelete({
-            photo: this.props.photo.id,
-            selections: [this.state.activeSelection]
-          })
-          this.setState({ activeSelection: null })
+          if (!this.deleteSelection()) return
           break
         default:
           return
