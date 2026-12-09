@@ -4,10 +4,8 @@ on:
     tags:
       - v1.*
       - v2.*
-
 permissions:
   contents: write
-
 jobs:
   create-release:
     name: Create Release
@@ -23,18 +21,11 @@ jobs:
           prerelease: true
           token: ${{ github.token }}
 
-  build:
+  build-linux:
     needs: create-release
     name: ${{ matrix.image }} ${{ matrix.arch }} ${{ matrix.tag }}
     runs-on: ${{ matrix.image }}
     environment: release
-    permissions:
-      contents: write
-      id-token: write
-    env:
-      # Phase 1: betas sign with Azure Artifact Signing, stable with SSL.com
-      WIN_SIGN_BACKEND: ${{ contains(github.ref_name, '-beta') && 'azure' || 'sslcom' }}
-
     strategy:
       fail-fast: false
       matrix:
@@ -46,14 +37,6 @@ jobs:
           - image: ubuntu-24.04
             arch: x64
             tag: 'shared'
-          - image: windows-2022
-            arch: x64
-          - image: windows-11-arm
-            arch: arm64
-          - image: macos-15-intel
-            arch: x64
-          - image: macos-26
-            arch: arm64
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -62,7 +45,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 26
-          architecture: ${{ matrix.nodejs_arch || matrix.arch }}
+          architecture: ${{ matrix.arch }}
           cache: npm
       - name: Setup npm
         run: npm install -g npm@12
@@ -77,14 +60,11 @@ jobs:
         run: npm clean-install --no-progress --ignore-scripts
       - name: Verify NPM signatures
         run: npm audit signatures
-      - name: Select 7-Zip for host arch
-        if: runner.os == 'Windows'
-        run: npm rebuild electron-winstaller
       - name: Install Electron
         run: npx electron --no-sandbox -v
 
       - name: Install system libvips
-        if: runner.os == 'Linux' && matrix.tag == 'shared'
+        if: matrix.tag == 'shared'
         run: |
           # Install libvips dependencies
           sudo apt-get update
@@ -107,7 +87,7 @@ jobs:
           echo "SHARP_FORCE_GLOBAL_LIBVIPS=true" >> $GITHUB_ENV
 
       - name: Install patchelf
-        if: runner.os == 'Linux' && matrix.tag != 'shared'
+        if: matrix.tag != 'shared'
         env:
           PATCHELF_VERSION: 0.19.3
         run: |
@@ -125,8 +105,78 @@ jobs:
       - name: Rebuild native modules
         run: node scripts/rebuild.js --force --verbose --arch ${{ matrix.arch }}
 
-      - name: Setup macOS keychain and signing certificates
-        if: runner.os == 'macOS'
+      - name: Create production build
+        run: npm run build -- --arch ${{ matrix.arch }}
+        env:
+          TROPY_TARGET_ARCH: ${{ matrix.arch }}
+
+      - name: Run end-to-end tests
+        run: xvfb-run npm run test:e2e -- --dist
+
+      - name: Create release assets
+        run: npm run pack -- --arch ${{ matrix.arch }}
+        env:
+          PACK_TAG: ${{ matrix.tag }}
+
+      - name: Upload release assets
+        uses: ncipollo/release-action@v1
+        with:
+          allowUpdates: true
+          artifacts: >-
+            dist/*.bz2,
+            dist/*.integrity,
+            dist/*.AppImage,
+            dist/*.zsync,
+            dist/*-sourcemaps-*.tar.gz
+          omitBodyDuringUpdate: true
+          omitNameDuringUpdate: true
+          prerelease: true
+          token: ${{ github.token }}
+
+  build-darwin:
+    needs: create-release
+    name: ${{ matrix.image }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.image }}
+    environment: release
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: macos-15-intel
+            arch: x64
+          - image: macos-26
+            arch: arm64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          architecture: ${{ matrix.arch }}
+          cache: npm
+      - name: Setup npm
+        run: npm install -g npm@12
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - name: Install requirements for node-gyp
+        run: pip install setuptools
+
+      - name: Install NPM modules
+        run: npm clean-install --no-progress --ignore-scripts
+      - name: Verify NPM signatures
+        run: npm audit signatures
+      - name: Install Electron
+        run: npx electron --no-sandbox -v
+
+      - name: Rebuild native modules
+        run: node scripts/rebuild.js --force --verbose --arch ${{ matrix.arch }}
+
+      - name: Setup keychain and signing certificates
         run: |
           # Create temporary keychain
           security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
@@ -150,13 +200,6 @@ jobs:
           NOTARY_KEY: ${{ secrets.APPLE_API_KEY }}
           NOTARY_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
 
-      - name: Setup Java for code signing
-        if: runner.os == 'Windows'
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-
       - name: Create production build
         run: npm run build -- --arch ${{ matrix.arch }}
         env:
@@ -165,90 +208,14 @@ jobs:
           SIGN_KEYCHAIN: ${{ secrets.KEYCHAIN }}
           NOTARY_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           NOTARY_KEY_ISSUER: ${{ secrets.APPLE_API_KEY_ISSUER }}
-          WIN_SIGN_CRED: ${{ secrets.WIN_SIGN_CRED }}
-          WIN_SIGN_TOTP: ${{ secrets.WIN_SIGN_TOTP }}
-          WIN_SIGN_USER: ${{ secrets.WIN_SIGN_USER }}
-          WIN_SIGN_PASS: ${{ secrets.WIN_SIGN_PASS }}
 
       - name: Run end-to-end tests
-        if: runner.os != 'Linux'
         run: npm run test:e2e -- --dist
-
-      - name: Run end-to-end tests (xvfb)
-        if: runner.os == 'Linux'
-        run: xvfb-run npm run test:e2e -- --dist
 
       - name: Create release assets
         run: npm run pack -- --arch ${{ matrix.arch }}
-        env:
-          PACK_TAG: ${{ matrix.tag }}
-          WIN_SIGN_CRED: ${{ secrets.WIN_SIGN_CRED }}
-          WIN_SIGN_TOTP: ${{ secrets.WIN_SIGN_TOTP }}
-          WIN_SIGN_USER: ${{ secrets.WIN_SIGN_USER }}
-          WIN_SIGN_PASS: ${{ secrets.WIN_SIGN_PASS }}
 
-      - name: Verify Windows code signatures
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $pkg = Join-Path $env:RUNNER_TEMP nupkg
-          New-Item -ItemType Directory -Force $pkg | Out-Null
-          foreach ($nupkg in Get-ChildItem dist/*.nupkg) {
-            # Windows' tar (bsdtar) extracts zip files
-            & "$env:SystemRoot\System32\tar.exe" -xf $nupkg.FullName -C $pkg
-            if ($LASTEXITCODE) { exit 1 }
-          }
-
-          $files = @(Get-ChildItem dist/setup-*.exe) +
-            @(Get-ChildItem $pkg -Recurse -Include *.exe, *.dll, *.node)
-          $failed = 0
-
-          $results = foreach ($file in $files) {
-            $sig = Get-AuthenticodeSignature $file.FullName
-            # Our certificates are short-lived: the timestamp keeps them valid.
-            $ok = $sig.Status -eq 'Valid' -and ($sig.TimeStamperCertificate -or
-              $sig.SignerCertificate.Subject -notmatch 'Corporation for Digital Scholarship')
-
-            if (-not $ok) {
-              $msg = "$($file.Name): $($sig.Status), timestamp: $([bool]$sig.TimeStamperCertificate)"
-              # Stable releases (SSL.com) don't sign DLLs yet.
-              if ($file.Extension -eq '.dll' -and $env:WIN_SIGN_BACKEND -ne 'azure') {
-                Write-Output "::warning::$msg"
-              } else {
-                Write-Output "::error::$msg"
-                $failed++
-              }
-            }
-
-            [pscustomobject]@{
-              File = $file.Name
-              Status = $sig.Status
-              Timestamp = [bool]$sig.TimeStamperCertificate
-              Signer = $sig.SignerCertificate.Subject
-            }
-          }
-
-          $results | Format-Table -AutoSize | Out-String -Width 400
-          if ($failed) { exit 1 }
-
-      - name: Upload Linux release assets
-        if: runner.os == 'Linux'
-        uses: ncipollo/release-action@v1
-        with:
-          allowUpdates: true
-          artifacts: >-
-            dist/*.bz2,
-            dist/*.integrity,
-            dist/*.AppImage,
-            dist/*.zsync,
-            dist/*-sourcemaps-*.tar.gz
-          omitBodyDuringUpdate: true
-          omitNameDuringUpdate: true
-          prerelease: true
-          token: ${{ github.token }}
-
-      - name: Upload macOS release assets
-        if: runner.os == 'macOS'
+      - name: Upload release assets
         uses: ncipollo/release-action@v1
         with:
           allowUpdates: true
@@ -262,8 +229,76 @@ jobs:
           prerelease: true
           token: ${{ github.token }}
 
-      - name: Upload Windows release assets
-        if: runner.os == 'Windows'
+  # Windows builds are signed with Azure Artifact Signing,
+  # using the job's OIDC token (id-token: write).
+  build-win32:
+    needs: create-release
+    name: ${{ matrix.image }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.image }}
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: windows-2022
+            arch: x64
+          - image: windows-11-arm
+            arch: arm64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          architecture: ${{ matrix.arch }}
+          cache: npm
+      - name: Setup npm
+        run: npm install -g npm@12
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - name: Install requirements for node-gyp
+        run: pip install setuptools
+
+      - name: Install NPM modules
+        run: npm clean-install --no-progress --ignore-scripts
+      - name: Verify NPM signatures
+        run: npm audit signatures
+      - name: Select 7-Zip for host arch
+        run: npm rebuild electron-winstaller
+      - name: Install Electron
+        run: npx electron --no-sandbox -v
+
+      - name: Rebuild native modules
+        run: node scripts/rebuild.js --force --verbose --arch ${{ matrix.arch }}
+
+      - name: Setup Java for code signing
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Create production build
+        run: npm run build -- --arch ${{ matrix.arch }}
+        env:
+          TROPY_TARGET_ARCH: ${{ matrix.arch }}
+
+      - name: Run end-to-end tests
+        run: npm run test:e2e -- --dist
+
+      - name: Create release assets
+        run: npm run pack -- --arch ${{ matrix.arch }}
+      - name: Verify code signatures
+        run: ./scripts/sign-win32-verify.ps1
+
+      - name: Upload release assets
         uses: ncipollo/release-action@v1
         with:
           allowUpdates: true

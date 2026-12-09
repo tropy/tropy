@@ -18,8 +18,8 @@ const AZURE_CLIENT_ID = '599c2262-c857-403d-8e8d-544fdbb81e56'
 const AZURE_ENDPOINT = 'eus.codesigning.azure.net'
 const AZURE_PROFILE = 'tropy/tropy'
 
-async function setupJsign() {
-  let dir = join(__dirname, 'jsign')
+async function setupJSign() {
+  let dir = join(__dirname, '..', 'vendor', 'jsign')
   let jar = join(dir, `jsign-${JSIGN_VERSION}.jar`)
 
   if (!existsSync(jar)) {
@@ -44,19 +44,10 @@ async function setupJsign() {
   return jar
 }
 
-let azureToken
-
 // Exchanges the job's GitHub OIDC token for an Entra access token.
 // Needs `id-token: write` in the workflow.
-// The token is cached for all files signed by this process.
-async function getAzureToken() {
-  if (azureToken?.expires > Date.now() + 300_000)
-    return azureToken.value
-
+async function requestAzureToken() {
   let { ACTIONS_ID_TOKEN_REQUEST_URL, ACTIONS_ID_TOKEN_REQUEST_TOKEN } = env
-
-  if (!ACTIONS_ID_TOKEN_REQUEST_URL || !ACTIONS_ID_TOKEN_REQUEST_TOKEN)
-    throw new Error('missing GitHub OIDC token (id-token: write)')
 
   let url = new URL(ACTIONS_ID_TOKEN_REQUEST_URL)
   url.searchParams.set('audience', 'api://AzureADTokenExchange')
@@ -92,25 +83,27 @@ async function getAzureToken() {
       data.error_description || res.status
     }`)
 
-  azureToken = {
-    value: data.access_token,
-    expires: Date.now() + data.expires_in * 1000
-  }
+  return data.access_token
+}
 
-  return azureToken.value
+let azureToken
+
+// The token outlives any process signing files,
+// so all files signed by this process share one request.
+function getAzureToken() {
+  azureToken ??= requestAzureToken()
+  return azureToken
 }
 
 // Authenticode signatures are stored in the PE certificate table
 // (data directory 4), so a non-empty entry means the file is signed.
+// TODO: replace with jsign's `--lazy` option once jsign 8.0 is released.
 async function isSigned(filePath) {
   let file = await open(filePath)
 
   try {
     let { buffer, bytesRead } =
       await file.read(Buffer.alloc(4096), 0, 4096, 0)
-
-    if (bytesRead < 64)
-      return false
 
     let pe = buffer.readUInt32LE(0x3c)
 
@@ -129,70 +122,45 @@ async function isSigned(filePath) {
 }
 
 module.exports = async function sign(filePath) {
-  let backend = env.WIN_SIGN_BACKEND
-
-  // To keep signature count low we sign only .exe and .node files,
-  // and .dll files with Azure, which includes enough signatures.
+  // Sign only PE files.
   let ext = extname(filePath)
-  if (!(ext === '.exe' || ext === '.node' ||
-    (ext === '.dll' && backend === 'azure')))
+  if (!(ext === '.exe' || ext === '.dll' || ext === '.node'))
     return
 
   // Signing a signed file adds another signature,
-  // e.g. to Microsoft's DLLs or our pre-signed libvips DLLs.
+  // e.g. to Microsoft's DLLs.
   if (await isSigned(filePath)) {
     console.log(`skipping ${filePath}: already signed`)
     return
   }
 
-  let jar = await setupJsign()
-  let args
-  let storepass
-
-  switch (backend) {
-    case 'azure':
-      args = [
-        '--storetype', 'TRUSTEDSIGNING',
-        '--keystore', AZURE_ENDPOINT,
-        '--storepass', 'env:WIN_SIGN_STOREPASS',
-        '--alias', AZURE_PROFILE,
-        '--tsaurl', 'http://timestamp.acs.microsoft.com',
-        '--tsmode', 'RFC3161'
-      ]
-      storepass = await getAzureToken()
-      break
-
-    case 'sslcom':
-      args = [
-        '--storetype', 'ESIGNER',
-        '--storepass', 'env:WIN_SIGN_STOREPASS',
-        '--alias', env.WIN_SIGN_CRED,
-        '--keypass', 'env:WIN_SIGN_TOTP',
-        '--tsaurl', 'http://ts.ssl.com',
-        '--tsmode', 'RFC3161'
-      ]
-      storepass = `${env.WIN_SIGN_USER}|${env.WIN_SIGN_PASS}`
-      break
-
-    default:
-      throw new Error(`unknown signing backend: ${backend}`)
-  }
+  let jar = await setupJSign()
+  let token = await getAzureToken()
 
   try {
-    // Jsign reads the passwords and tokens from the environment,
-    // so they don't show up on the command line.
-    await execFile('java', ['-jar', jar, ...args, filePath], {
+    // JSign reads the access token from the environment,
+    // so it doesn't show up on the command line.
+    await execFile('java', [
+      '-jar', jar,
+      '--storetype', 'TRUSTEDSIGNING',
+      '--keystore', AZURE_ENDPOINT,
+      '--storepass', 'env:WIN_SIGN_TOKEN',
+      '--alias', AZURE_PROFILE,
+      '--tsaurl', 'http://timestamp.acs.microsoft.com',
+      '--tsmode', 'RFC3161',
+      filePath
+    ], {
       env: {
         ...env,
-        WIN_SIGN_STOREPASS: storepass
+        WIN_SIGN_TOKEN: token
       }
     })
 
   } catch (err) {
-    // The error message includes the command line with the credential id,
-    // so we report only the output (or the exit code) of jsign.
+    // JSign's output explains the failure,
+    // the error message only repeats the command line (no secrets).
     throw new Error(`failed to sign ${filePath}: ${
       `${err.stdout}${err.stderr}`.trim() || err.code
-    }`)
+    }`, { cause: err })
   }
 }

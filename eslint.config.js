@@ -90,6 +90,15 @@ export default [
   },
 
   {
+    files: ['scripts/*.cjs'],
+    languageOptions: {
+      globals: {
+        ...globals.node
+      }
+    }
+  },
+
+  {
     files: ['test/**/*.js'],
     languageOptions: {
       globals: {
@@ -104,7 +113,7 @@ export default [
   },
 
   {
-    files: ['scripts/*.js'],
+    files: ['scripts/*.{js,cjs}'],
     rules: {
       'no-console': 0
     }

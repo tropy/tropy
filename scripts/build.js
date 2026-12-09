@@ -82,9 +82,11 @@ program
         mergeMacSigningOptions(opts, args)
       }
 
-      if (opts.platform === 'win32' && process.env.WIN_SIGN_BACKEND) {
+      // Windows builds are signed in GitHub Actions jobs with OIDC tokens.
+      if (opts.platform === 'win32' &&
+        process.env.ACTIONS_ID_TOKEN_REQUEST_URL) {
         opts.windowsSign = {
-          hookModulePath: join(ROOT, 'vendor', 'sign-win32.cjs')
+          hookModulePath: join(ROOT, 'scripts', 'sign-win32.cjs')
         }
         say('will attempt code-signing')
       }
