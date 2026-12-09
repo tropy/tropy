@@ -129,6 +129,7 @@ nl-NL:
         - label: '&Menubalk tonen/verbergen'
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Centreren
           command: app:center-window
           accelerator: Alt+Shift+=
@@ -594,6 +595,7 @@ nl-NL:
         - label: '&Menubalk tonen/verbergen'
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Verplaatsen naar midden
           command: app:center-window
           accelerator: Alt+Shift+=

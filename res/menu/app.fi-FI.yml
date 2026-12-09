@@ -129,6 +129,7 @@ fi-FI:
         - label: '&Valikkopalkki päällä/pois'
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Siirrä keskelle
           command: app:center-window
           accelerator: Alt+Shift+=
@@ -594,6 +595,7 @@ fi-FI:
         - label: '&Valikkopalkki päällä/pois'
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Siirrä keskelle
           command: app:center-window
           accelerator: Alt+Shift+=

@@ -129,6 +129,7 @@ it:
         - label: Mostra/nascondi barra dei &menu
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Sposta in centro
           command: app:center-window
           accelerator: Alt+Shift+=
@@ -594,6 +595,7 @@ it:
         - label: Mostra/nascondi barra dei &menu
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Sposta in centro
           command: app:center-window
           accelerator: Alt+Shift+=

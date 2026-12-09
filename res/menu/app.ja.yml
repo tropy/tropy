@@ -129,6 +129,7 @@ ja:
         - label: メニューバーを隠す
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: 画面中央に寄せる
           command: app:center-window
           accelerator: Alt+Shift+=
@@ -594,6 +595,7 @@ ja:
         - label: メニューバーを隠す
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: 画面中央に寄せる
           command: app:center-window
           accelerator: Alt+Shift+=

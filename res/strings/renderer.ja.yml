@@ -346,13 +346,13 @@ ja:
           daily: Daily
           weekly: Weekly
           monthly: Monthly
+          yearly: Yearly
         transcriptions:
           label: transcriptions
           loading: Loading…
-          limit: |-
-            {delta, plural,
-              =0 {No transcriptions remaining. Resets {reset}.}
-              other {# of {limit} transcriptions remaining. Resets {reset}.}}
+          limit: >-
+            {total, number} of {limit, number} transcriptions used. {delta,
+            number} remaining. Resets {reset}.
           total: |-
             {total, plural,
               =0 {No transcriptions since {since}.}

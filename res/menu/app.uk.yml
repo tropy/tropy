@@ -129,6 +129,7 @@ uk:
         - label: Toggle &Menu Bar
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Move to Center
           command: app:center-window
           accelerator: Alt+Shift+=
@@ -594,6 +595,7 @@ uk:
         - label: Toggle &Menu Bar
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Move to Center
           command: app:center-window
           accelerator: Alt+Shift+=

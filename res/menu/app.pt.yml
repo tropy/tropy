@@ -129,6 +129,7 @@ pt:
         - label: Esconder Barra de Menu
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Centrar
           command: app:center-window
           accelerator: Alt+Shift+=
@@ -594,6 +595,7 @@ pt:
         - label: Alternar Barra de Menu
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Centrar
           command: app:center-window
           accelerator: Alt+Shift+=

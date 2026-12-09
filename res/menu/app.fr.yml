@@ -129,6 +129,7 @@ fr:
         - label: Cacher la barre de menu
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Centrer
           command: app:center-window
           accelerator: Alt+Shift+=
@@ -594,6 +595,7 @@ fr:
         - label: Cacher la barre de menu
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Centrer
           command: app:center-window
           accelerator: Alt+Shift+=

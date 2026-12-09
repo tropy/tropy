@@ -129,6 +129,7 @@ ru:
         - label: Переключить &панель меню
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Переместить в центр
           command: app:center-window
           accelerator: Alt+Shift+=
@@ -594,6 +595,7 @@ ru:
         - label: Переключить &панель меню
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Переместить в центр
           command: app:center-window
           accelerator: Alt+Shift+=

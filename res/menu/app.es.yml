@@ -129,6 +129,7 @@ es:
         - label: Alternar la barra de menú
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Centrar
           command: app:center-window
           accelerator: Alt+Shift+=
@@ -594,6 +595,7 @@ es:
         - label: Alternar la barra de menú
           command: app:toggle-menu-bar
           window: '*'
+          condition: '!isFrameless'
         - label: Centrar
           command: app:center-window
           accelerator: Alt+Shift+=
