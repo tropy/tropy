@@ -23,7 +23,6 @@ import { fileURLToPath } from 'node:url'
 import { program } from 'commander'
 
 import parse from 'semver/functions/parse.js'
-import pkg from '../package.json' with { type: 'json' }
 
 import {
   author,
@@ -441,8 +440,6 @@ const exports = {
       Version: `${v.major}.${v.minor}.${v.patch}.${revision}`,
       Arch: arch,
       DisplayName: qualified.product,
-      PublisherDisplayName: author,
-      Description: pkg.description,
       Executable: `${qualified.name}.exe`
     }
 
