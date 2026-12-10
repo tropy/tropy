@@ -451,6 +451,9 @@ const exports = {
       cpSync(
         join(ROOT, 'res', 'win32', 'msix', channel),
         join(layout, 'assets'), { recursive: true })
+      cpSync(
+        join(ROOT, 'res', 'win32', 'msix', 'mime'),
+        join(layout, 'assets'), { recursive: true })
 
       let manifest = join(layout, 'AppxManifest.xml')
       await writeFile(manifest, appxManifest(vars))
