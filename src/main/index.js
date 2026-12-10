@@ -4,7 +4,7 @@ import { mkdirSync as mkdir } from 'node:fs'
 import { enableCompileCache } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { darwin, linux, win32 } from '../common/os.js'
-import { exe, qualified, version } from '../common/release.js'
+import { appx, exe, qualified, version } from '../common/release.js'
 import { parse } from './args.js'
 import { createLogger, info, warn } from '../common/log.js'
 import { measure } from '../common/util.js'
@@ -50,7 +50,7 @@ if (!opts.logs) {
 setPath('logs', opts.logs)
 
 let handlingSquirrelEvent = false
-if (win32 && process.argv.length > 1) {
+if (win32 && !appx && process.argv.length > 1) {
   let type = process.argv[1]
   let promise = handleSquirrelEvent(type, opts)
 

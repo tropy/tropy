@@ -27,7 +27,9 @@ export const qualified = {
 
 export const exe = qualified[(platform === 'linux') ? 'name' : 'product']
 
-export const feed = (platform === 'win32' && !process.windowsStore)
+export const appx = platform === 'win32' && !!process.windowsStore
+
+export const feed = (platform === 'win32' && !appx)
   ? `https://tropy.org/update/${channel}/${platform}/${arch}`
   : `https://tropy.org/update/${channel}/${platform}/${arch}/${version}`
 
