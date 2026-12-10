@@ -78,14 +78,11 @@ if (!handlingSquirrelEvent) {
 
 if (!handlingSquirrelEvent && !isDuplicateInstance && !opts.quit) {
   // Subtle: adding '--' so that crafted links cannot add switches!
-  // MSIX installs (process.windowsStore) are skipped:
-  // their registry writes are virtualized,
-  // the protocol belongs in the package manifest.
   if (process.defaultApp) {
     app.setAsDefaultProtocolClient(
       'tropy', process.execPath, [resolve(process.argv[1]), '--']
     )
-  } else if (!process.windowsStore) {
+  } else {
     app.setAsDefaultProtocolClient('tropy', process.execPath, ['--'])
   }
 
