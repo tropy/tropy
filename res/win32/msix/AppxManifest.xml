@@ -14,7 +14,7 @@
 
   <Properties>
     <DisplayName>{{DisplayName}}</DisplayName>
-    <PublisherDisplayName>{{PublisherDisplayName}}</PublisherDisplayName>
+    <PublisherDisplayName>Digital Scholar</PublisherDisplayName>
     <Logo>assets\StoreLogo.png</Logo>
   </Properties>
 
@@ -41,7 +41,7 @@
 
       <uap:VisualElements
         DisplayName="{{DisplayName}}"
-        Description="{{Description}}"
+        Description="Explore your research photos"
         BackgroundColor="transparent"
         Square150x150Logo="assets\Square150x150Logo.png"
         Square44x44Logo="assets\Square44x44Logo.png" />
@@ -49,7 +49,7 @@
       <Extensions>
         <uap3:Extension Category="windows.fileTypeAssociation">
           <uap3:FileTypeAssociation Name="tropy-project" Parameters="&quot;%1&quot;">
-            <uap:DisplayName>Tropy Project</uap:DisplayName>
+            <uap:DisplayName>Tropy Project Database</uap:DisplayName>
             <uap:Logo>assets\tpy.png</uap:Logo>
             <uap:SupportedFileTypes>
               <uap:FileType ContentType="application/vnd.tropy.tpy">.tpy</uap:FileType>
