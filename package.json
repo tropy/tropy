@@ -119,7 +119,7 @@
     "node-addon-api": "^8.5.0",
     "node-gyp": "^13.0.0",
     "prosemirror-test-builder": "^1.0.3",
-    "rollup": "^4.34.8",
+    "rollup": "^4.70.0",
     "sass": "^1.64.2",
     "source-map-js": "^1.2.1",
     "spark-chamber": "^0.2.4",
@@ -176,10 +176,10 @@
     "write-file-atomic": "^8.0.0"
   },
   "allowScripts": {
-    "electron-winstaller@5.4.4": true,
     "better-sqlite3": false,
     "@parcel/watcher": false,
-    "fsevents": false
+    "fsevents": false,
+    "electron-winstaller": false
   },
   "patchedDependencies": {
     "v8-to-istanbul@9.3.0": "patches/v8-to-istanbul@9.3.0.patch",
