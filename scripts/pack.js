@@ -178,7 +178,7 @@ program
         args = ({
           darwin: ['dmg', '7z', 'sourcemaps'],
           linux: ['bz2', 'AppImage', 'sourcemaps'],
-          win32: ['squirrel']
+          win32: ['squirrel', 'msix']
         })[opts.platform]
       }
 
