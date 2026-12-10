@@ -3,8 +3,9 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap uap3 rescap">
+  IgnorableNamespaces="uap uap3 desktop rescap">
 
   <Identity
     Name="{{IdentityName}}"
@@ -65,6 +66,15 @@
               <uap:FileType ContentType="application/vnd.tropy.ttp">.ttp</uap:FileType>
             </uap:SupportedFileTypes>
           </uap3:FileTypeAssociation>
+        </uap3:Extension>
+
+        <uap3:Extension
+          Category="windows.appExecutionAlias"
+          Executable="app\{{Executable}}"
+          EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="{{Executable}}" />
+          </uap3:AppExecutionAlias>
         </uap3:Extension>
 
         <!-- Subtle: the double dash ends the options, so that crafted links cannot add switches! -->
