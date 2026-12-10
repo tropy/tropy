@@ -305,6 +305,7 @@ jobs:
           artifacts: >-
             dist/*.exe,
             dist/*.nupkg,
+            dist/*.msix,
             dist/*.integrity
           omitBodyDuringUpdate: true
           omitNameDuringUpdate: true

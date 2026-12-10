@@ -1,5 +1,5 @@
 # Checks the code signatures of the Windows release assets:
-# setup.exe and every .exe, .dll and .node file in the .nupkg.
+# setup.exe, the .msix and every .exe, .dll and .node file in the .nupkg.
 param([string]$Dist = (Join-Path $PSScriptRoot .. dist))
 
 $ErrorActionPreference = 'Stop'
@@ -14,6 +14,7 @@ foreach ($nupkg in Get-ChildItem (Join-Path $Dist *.nupkg)) {
 }
 
 $results = @(Get-ChildItem (Join-Path $Dist setup-*.exe)) +
+  @(Get-ChildItem (Join-Path $Dist *.msix)) +
   @(Get-ChildItem $pkg -Recurse -Include *.exe, *.dll, *.node) |
   ForEach-Object {
     $sig = Get-AuthenticodeSignature $_.FullName
