@@ -27,14 +27,9 @@ export const qualified = {
 
 export const exe = qualified[(platform === 'linux') ? 'name' : 'product']
 
-// MSIX installs (process.windowsStore) use Electron's MSIX updater,
-// which expects a JSON feed (like Squirrel.Mac) instead of Squirrel's.
-export const feed =
-  (platform !== 'win32')
-    ? `https://tropy.org/update/${channel}/${platform}/${arch}/${version}`
-    : (process.windowsStore)
-        ? `https://tropy.org/update/${channel}/msix/${arch}/${version}`
-        : `https://tropy.org/update/${channel}/${platform}/${arch}`
+export const feed = (platform === 'win32' && !process.windowsStore)
+  ? `https://tropy.org/update/${channel}/${platform}/${arch}`
+  : `https://tropy.org/update/${channel}/${platform}/${arch}/${version}`
 
 export const authUrl = 'https://accounts.tropy.org'
 
