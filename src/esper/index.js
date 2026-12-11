@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { Application, RenderTexture, Ticker } from 'pixi.js'
+import { Application, Graphics, RenderTexture, Ticker } from 'pixi.js'
 import TWEEN from '@tweenjs/tween.js'
 import { debug, error, info, warn } from '../common/log.js'
 import { Photo, FILTERS } from './photo.js'
@@ -8,6 +8,11 @@ import { Loader } from './loader.js'
 import { ESPER, SASS } from '../constants/index.js'
 import ARGS from '../args.js'
 import { cmdOrCtrlKey } from '../keymap.js'
+import {
+  adjustBox, area, bounds, fit, hitBox, hitEdge, hitPoint, isEqual,
+  isRectangle,
+  movePoint, rectangle, round, split
+} from '../common/geometry.js'
 
 import {
   isClockwise, isHorizontal, contains, deg, rad
@@ -33,6 +38,7 @@ import {
   constrain,
   coords,
   equal,
+  getHandleCursor,
   inset,
   intoView,
   isDoubleClickSupported,
@@ -101,10 +107,8 @@ export default class Esper extends EventEmitter {
       ...opts
     })
 
-    for (let name in ESPER.TOOL)
-      addCursorStyle(
-        this.app.renderer.events.cursorStyles,
-        ESPER.TOOL[name])
+    for (let name in SASS.ESPER.CURSOR)
+      addCursorStyle(this.app.renderer.events.cursorStyles, name)
 
     this.app.ticker.add(this.update)
     this.app.ticker.maxFPS = 60
@@ -173,6 +177,17 @@ export default class Esper extends EventEmitter {
 
       photo.bg.texture = await this.loader.loadTexture(src)
       photo.filter(props)
+
+      if (props.polygon && !isRectangle(props.polygon)) {
+        let mask = new Graphics()
+
+        for (let points of split(props.polygon))
+          mask.poly(points.flat(), true).fill(0xffffff)
+
+        photo.addChild(mask)
+        photo.mask = mask
+      }
+
       photo.rotation = rad(props.angle)
       photo.scale.set(props.mirror ? -1 : 1, 1)
 
@@ -249,6 +264,10 @@ export default class Esper extends EventEmitter {
 
         this.photo.eventMode = 'static'
         this.photo.addEventListener('mousedown', this.handleMouseDown)
+        this.photo.addEventListener('mousemove', this.handleMouseMove, {
+          capture: true
+        })
+        this.photo.addEventListener('mouseleave', this.handleMouseLeave)
 
         if (!props.selection) {
           if (state.width !== texture.width || state.height !== texture.height)
@@ -388,6 +407,19 @@ export default class Esper extends EventEmitter {
   resume = () => {
     this.start()
     this.stop()
+  }
+
+  // Change cursor regardless of pointer event
+  refreshCursor () {
+    let { events } = this.app.renderer
+    let target = events.rootBoundary
+      .trackingData(events.pointer.pointerId)
+      .overTargets?.at(-1)
+
+    if (target == null) return
+
+    this.setHandleCursor({ data: events.pointer, target })
+    events.setCursor(target.cursor)
   }
 
   start () {
@@ -729,6 +761,98 @@ export default class Esper extends EventEmitter {
     }
   }
 
+  // Returns the handle of the active selection at the pointer:
+  // a part of its box or, in vertex mode, a vertex or an edge.
+  getHandleAt ({ data, target }) {
+    let { photo } = this
+    let { handles } = photo
+
+    if (!handles.visible) return null
+
+    let selection = handles.data
+    let { x, y } = data.getLocalPosition(photo)
+    let tolerance = ESPER.HANDLE.tolerance / photo.scale.y
+
+    if (handles.mode !== 'box') {
+      if (selection == null) return null
+
+      let points = selection.polygon ?? rectangle(selection)
+      let vertex = hitPoint(points, [x, y], tolerance)
+
+      if (vertex != null) return { vertex }
+      if (photo.tool !== ESPER.TOOL.SELECT) return null
+
+      let edge = hitEdge(points, [x, y], tolerance)
+
+      return (edge == null) ? null : { edge: edge.index, point: edge.point }
+    }
+
+    let handle = hitBox(selection, [x, y], tolerance)
+
+    if (handle == null) return null
+
+    if (!handle[0] && !handle[1] && target?.data?.id !== selection.id)
+      return null
+
+    return handle
+  }
+
+  setHandleCursor (event) {
+    let { photo } = this
+    let drag = this.drag.current
+
+    if (photo == null) return
+
+    if (photo.preview.draft != null)
+      return photo.setCursor(
+        this.isDraftClosing(event.data) ? 'vertex' : undefined)
+
+    let handle = (drag != null) ? drag.handle : this.getHandleAt(event)
+
+    photo.handles.hovered = handle?.vertex ?? null
+    photo.handles.ghost = handle?.point ?? null
+
+    if (drag != null && drag.handle == null) return
+
+    // Subtle: the mode may change during a drag, the handle does not.
+    if (handle != null && !Array.isArray(handle))
+      photo.setCursor('vertex')
+    else
+      photo.setCursor(getHandleCursor(
+        handle,
+        photo.rotation,
+        photo.mirror) ?? undefined)
+  }
+
+  handleMouseMove = (event) => {
+    this.setHoveredSelection(event.target)
+    this.setHandleCursor(event)
+
+    if (this.photo?.preview.draft != null) {
+      this.photo.preview.pointer = event.data.getLocalPosition(this.photo)
+      this.resume()
+    }
+  }
+
+  handleMouseLeave = () => {
+    this.setHoveredSelection(null)
+    if (this.photo != null) {
+      this.photo.handles.hovered = null
+      this.photo.handles.ghost = null
+      this.photo.preview.pointer = null
+    }
+    this.resume()
+  }
+
+  setHoveredSelection (target) {
+    if (this.photo == null) return
+
+    this.photo.selections.hovered =
+      (target instanceof Selection && !this.drag.current) ?
+        target.data.id :
+        null
+  }
+
   handleMouseDown = (event) => {
     let { data, target } = event
 
@@ -738,19 +862,41 @@ export default class Esper extends EventEmitter {
     this.resume()
 
     let tool = this.photo?.tool
+
+    if (tool === ESPER.TOOL.SELECT &&
+      (this.photo.preview.draft != null || event.altKey))
+      return this.handleDraftClick(data)
+
+    let handle = this.getHandleAt(event)
     let modifier = event.shiftKey ? 'SHIFT' : cmdOrCtrlKey(event) ? 'META' : null
 
     if (this.isDoubleClick(tool)) {
+      if (handle?.[0] || handle?.[1] || handle?.vertex != null)
+        return
+
       if (target instanceof Selection)
-        return this.emit('selection-activate', target.data)
+        return this.emit('selection-open', target.data)
       
       if (tool === ESPER.TOOL.ARROW &&
         this.photo.overlay.contains(data.getLocalPosition(this.photo)))
-        return this.emit('selection-deactivate')
+        return this.emit('selection-close')
       
       let { x, y, shift } = coords(data.originalEvent)
       return this.emit(`zoom-${shift ? 'out' : 'in'}`, { x, y }, true)
     }
+
+    if (handle?.edge != null)
+      return this.handleVertexAdd(data, handle)
+
+    let vertex = (tool === ESPER.TOOL.SELECT) ? handle?.vertex : null
+
+    if (handle != null && vertex == null)
+      return this.handleReshapeStart(data, handle)
+
+    if (vertex == null &&
+      (tool === ESPER.TOOL.ARROW || tool === ESPER.TOOL.SELECT))
+      this.emit('selection-activate',
+        (target instanceof Selection) ? target.data : null)
 
     target = this.photo
     target.cursor = `${tool}-active`
@@ -763,6 +909,7 @@ export default class Esper extends EventEmitter {
       base: this.textSelection,
       textSelection: null,
       tool,
+      vertex,
       origin: {
         pos: { x: target.x, y: target.y },
         mov: data.getLocalPosition(target.parent)
@@ -777,6 +924,9 @@ export default class Esper extends EventEmitter {
   }
 
   handleDrag = () => {
+    if (this.drag.current?.handle)
+      return this.handleReshapeMove()
+
     switch (this.drag.current?.tool) {
       case ESPER.TOOL.PAN:
         this.handlePanMove()
@@ -791,9 +941,12 @@ export default class Esper extends EventEmitter {
   handleDragStop = (event, wasCancelled) => {
     try {
       let { origin, target, tool } = this.drag.current
-      target.cursor = this.photo?.tool
+      target.cursor = this.photo?.defaultCursor
 
       if (wasCancelled) return
+
+      if (this.drag.current.handle)
+        return this.handleReshapeStop()
 
       switch (tool) {
         case ESPER.TOOL.PAN:
@@ -813,10 +966,176 @@ export default class Esper extends EventEmitter {
 
     } finally {
       this.drag.current = undefined
+
+      if (this.photo != null) this.refreshCursor()
     }
   }
 
   drag = createDragHandler(this)
+
+  // True if the pointer is on the first point of an outline
+  // which has enough points to be closed.
+  isDraftClosing (data) {
+    let { preview, scale } = this.photo
+    let { draft } = preview
+    let { x, y } = data.getLocalPosition(this.photo)
+
+    return draft.length > 2 && hitPoint(
+      [draft[0]], [x, y], ESPER.HANDLE.tolerance / scale.y) != null
+  }
+
+  // Adds a point to the outline in progress, starting a new one
+  // if necessary; a click on the first point closes the outline.
+  handleDraftClick (data) {
+    let { photo } = this
+    let { preview } = photo
+
+    if (preview.draft == null) {
+      this.emit('selection-activate', null)
+      preview.draft = []
+    }
+
+    if (this.isDraftClosing(data))
+      return this.handleDraftStop()
+
+    let { x, y } = data.getLocalPosition(photo)
+
+    preview.pointer = { x, y }
+    preview.draft.push([
+      restrict(x, 0, photo.getWidth(1)),
+      restrict(y, 0, photo.getHeight(1))
+    ])
+  }
+
+  handleDraftStop () {
+    let { preview } = this.photo
+
+    let polygon = round(preview.draft).filter((point, i, points) =>
+      !isEqual([point], [points.at(i - 1)]))
+
+    if (split(polygon).every(part => area(part) === 0)) return
+
+    let selection = { ...bounds(polygon), polygon }
+
+    preview.draft = null
+    preview.created.push(selection)
+    this.emit('selection-create', selection)
+  }
+
+  // Discards the outline in progress. Returns false if there is none.
+  cancelDraft () {
+    if (this.photo?.preview.draft == null) return false
+
+    this.photo.preview.draft = null
+    this.refreshCursor()
+    this.resume()
+    return true
+  }
+
+  // Removes the last point of the outline in progress; the outline
+  // is discarded with its only point. Returns false if there is none.
+  undoDraft () {
+    if (this.photo?.preview.draft == null) return false
+    if (this.photo.preview.draft.length < 2) return this.cancelDraft()
+
+    this.photo.preview.draft.pop()
+    this.resume()
+    return true
+  }
+
+  handleVertexAdd (data, { edge, point }) {
+    let selection = this.photo.handles.data
+    let points = selection.polygon ?? rectangle(selection)
+    let source = { ...selection, polygon: points.toSpliced(edge + 1, 0, point) }
+
+    this.handleReshapeStart(data, { vertex: edge + 1 }, source)
+    this.drag.current.reshape = source
+  }
+
+  handleVertexRemove (vertex) {
+    let selection = this.photo.handles.data
+    let points = selection.polygon ?? rectangle(selection)
+
+    if (points.length <= 3) return
+
+    let polygon = points.toSpliced(vertex, 1)
+    if (split(polygon).every(part => area(part) === 0)) return
+
+    this.emit('selection-reshape', { id: selection.id, polygon })
+  }
+
+  handleReshapeStart (data, handle, source = this.photo.handles.data) {
+    let { photo } = this
+
+    this.drag.start()
+    this.drag.current = {
+      data,
+      handle,
+      target: photo,
+      tool: photo.tool,
+      origin: {
+        x: data.global.x,
+        y: data.global.y,
+        mov: data.getLocalPosition(photo)
+      },
+      source,
+      original: photo.handles.data,
+      imageBounds: {
+        width: photo.getWidth(1),
+        height: photo.getHeight(1)
+      }
+    }
+  }
+
+  isClick () {
+    let { data, origin, target, vertex } = this.drag.current
+    if (vertex == null) return false
+
+    let { x, y } = data.getLocalPosition(target.parent)
+
+    return Math.hypot(x - origin.mov.x, y - origin.mov.y) <
+      ESPER.HANDLE.threshold
+  }
+
+  handleReshapeMove () {
+    let { current } = this.drag
+    let { data, handle, imageBounds, origin, source } = current
+
+    if (!current.moved) {
+      let distance = Math.hypot(
+        data.global.x - origin.x,
+        data.global.y - origin.y)
+
+      if (distance < ESPER.HANDLE.threshold) return
+      current.moved = true
+    }
+
+    let { x, y } = data.getLocalPosition(this.photo)
+    let delta = { x: x - origin.mov.x, y: y - origin.mov.y }
+    let from = source.polygon ?? rectangle(source)
+
+    let polygon = (handle.vertex != null) ?
+      movePoint(from, handle.vertex, delta, imageBounds) :
+      fit(from, source, adjustBox(source, handle, delta, imageBounds))
+
+    current.reshape = { ...source, ...bounds(polygon), polygon }
+  }
+
+  handleReshapeStop () {
+    let { reshape, original } = this.drag.current
+    if (reshape == null) return
+
+    // A new vertex may end up on top of its neighbour.
+    let polygon = round(reshape.polygon).filter((point, i, points) =>
+      !isEqual([point], [points.at(i - 1)]))
+
+    let from = original.polygon ?? rectangle(original)
+
+    if (isEqual(polygon, from)) return
+    if (split(polygon).every(part => area(part) === 0)) return
+
+    this.emit('selection-reshape', { id: reshape.id, polygon })
+  }
 
   handlePanMove () {
     let { data, limit, origin, target } = this.drag.current
@@ -857,8 +1176,13 @@ export default class Esper extends EventEmitter {
         this.commitTextSelection.flush()
         break
       case ESPER.TOOL.SELECT:
-        if (selection.width && selection.height)
+        if (this.isClick())
+          return this.handleVertexRemove(this.drag.current.vertex)
+
+        if (selection.width && selection.height) {
+          this.photo.preview.created.push(selection)
           this.emit('selection-create', selection)
+        }
         break
     }
   }

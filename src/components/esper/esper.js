@@ -67,6 +67,9 @@ export class Esper extends React.Component {
     over: false,
     quicktool: null,
 
+    activeSelection: null,
+    alt: false,
+
     // Derived from props; constrained by photo/selection and resize
     minZoom: MIN_ZOOM,
     zoom: 1,
@@ -104,6 +107,7 @@ export class Esper extends React.Component {
         text,
         textSelection: new Map,
         quicktool: null,
+        activeSelection: (id === prevState.id) ? prevState.activeSelection : null,
         id,
         src,
         zoom: props.zoom || prevState.zoom,
@@ -229,11 +233,17 @@ export class Esper extends React.Component {
 
     } else {
       if (this.state.isVisible) {
+        if (this.props.selections !== prevProps.selections)
+          this.handleNewSelection(prevProps)
+
         if (this.props.selections !== prevProps.selections ||
           this.tool !== getActiveTool(prevProps, prevState) ||
-          this.state.text !== prevState.text
+          this.state.text !== prevState.text ||
+          this.state.activeSelection !== prevState.activeSelection ||
+          this.state.alt !== prevState.alt
         ) {
           this.esper.current.photo?.sync(this.props, this.state)
+          this.esper.current.refreshCursor()
           this.esper.current.resume()
         }
       }
@@ -252,7 +262,7 @@ export class Esper extends React.Component {
       this.props.photo?.pending === true
   }
 
-  get isSelectionActive () {
+  get isSelectionOpen () {
     return this.props.selection != null
   }
 
@@ -459,7 +469,7 @@ export class Esper extends React.Component {
     this.handleImageChange()
   }
 
-  handleSelectionActivate = (selection) => {
+  handleSelectionOpen = (selection) => {
     this.props.onSelect({
       photo: this.props.photo.id,
       item: this.props.photo.item,
@@ -469,11 +479,30 @@ export class Esper extends React.Component {
     this.handleToolChange(TOOL.ARROW)
   }
 
-  handleSelectionDeactivate = () => {
+  handleSelectionClose = () => {
     this.props.onSelect({
       photo: this.props.photo.id,
       item: this.props.photo.item
     })
+  }
+
+  handleSelectionActivate = (selection) => {
+    let activeSelection = this.props.isReadOnly ? null : (selection?.id ?? null)
+
+    if (activeSelection !== this.state.activeSelection)
+      this.setState({ activeSelection })
+  }
+
+  // Activates new selections, including ones added by undo/redo and API
+  handleNewSelection (prevProps) {
+    if (this.props.isReadOnly) return
+    if (this.props.photo?.id !== prevProps.photo?.id) return
+
+    let created = this.props.selections.find(s =>
+      !prevProps.selections.some(p => p.id === s.id))
+
+    if (created != null)
+      this.setState({ activeSelection: created.id })
   }
 
   handleSelectionCreate = (selection) => {
@@ -490,6 +519,32 @@ export class Esper extends React.Component {
     })
   }
 
+  clearSelection () {
+    if (this.esper.current.cancelDraft()) return true
+    if (this.state.activeSelection == null) return false
+
+    this.setState({ activeSelection: null })
+    return true
+  }
+
+  deleteSelection () {
+    if (this.esper.current.undoDraft()) return true
+    if (this.props.isReadOnly || this.state.activeSelection == null)
+      return false
+
+    this.props.onSelectionDelete({
+      photo: this.props.photo.id,
+      selections: [this.state.activeSelection]
+    })
+    this.setState({ activeSelection: null })
+    return true
+  }
+
+  handleSelectionReshape = (selection) => {
+    if (this.props.isReadOnly) return
+    this.props.onSelectionReshape(selection)
+  }
+
   handleTextureChange = (isTextureReady) => {
     this.setState({
       isTextureReady,
@@ -499,6 +554,15 @@ export class Esper extends React.Component {
 
 
   handleKeyDown = (event) => {
+    if (event.key === 'Alt') {
+      if (!this.state.alt)
+        this.setState({ alt: true })
+
+      // Keep the alt key from activating the window menu
+      if (this.state.activeSelection != null || this.tool === TOOL.SELECT)
+        event.preventDefault()
+    }
+
     if (this.state.quicktool != null) {
       this.handleQuickToolKeyDown(event)
 
@@ -549,6 +613,19 @@ export class Esper extends React.Component {
         case 'quicktool':
           this.setState({ quicktool: TOOL.PAN })
           break
+        case 'arrow':
+          this.handleToolChange(TOOL.ARROW)
+          break
+        case 'selection':
+          if (this.props.isReadOnly || this.isSelectionOpen) return
+          this.handleToolChange(TOOL.SELECT)
+          break
+        case 'clear':
+          if (!this.clearSelection()) return
+          break
+        case 'delete':
+          if (!this.deleteSelection()) return
+          break
         default:
           return
       }
@@ -560,6 +637,9 @@ export class Esper extends React.Component {
   }
 
   handleKeyUp = (event) => {
+    if (event.key === 'Alt' && this.state.alt)
+      this.setState({ alt: false })
+
     if (this.state.quicktool != null) {
       this.handleQuickToolKeyUp(event)
     }
@@ -604,6 +684,12 @@ export class Esper extends React.Component {
         }
         break
     }
+  }
+
+  // Subtle: the key-up event is lost if focus moves away first.
+  handleBlur = () => {
+    if (this.state.alt)
+      this.setState({ alt: false })
   }
 
   handleContextMenu = (event) => {
@@ -668,7 +754,7 @@ export class Esper extends React.Component {
         }
 
         this.props.onChange({
-          [this.isSelectionActive ? 'selection' : 'photo']: {
+          [this.isSelectionOpen ? 'selection' : 'photo']: {
             id: this.state.id,
             data
           }
@@ -715,6 +801,7 @@ export class Esper extends React.Component {
         onLeave={this.handleSlideOut}
         onContextMenu={this.handleContextMenu}
         onMouseMove={this.handleMouseMove}
+        onBlur={this.handleBlur}
         onKeyDown={this.handleKeyDown}
         onKeyUp={this.handleKeyUp}>
 
@@ -725,7 +812,7 @@ export class Esper extends React.Component {
                 current={this.tool}
                 isDisabled={isDisabled}
                 isReadOnly={this.props.isReadOnly}
-                isSelectionActive={this.isSelectionActive}
+                isSelectionOpen={this.isSelectionOpen}
                 onChange={this.handleChange}/>
               <ToolGroup.Rotation
                 isDisabled={isDisabled || this.props.isReadOnly}
@@ -759,9 +846,11 @@ export class Esper extends React.Component {
             onPhotoError={this.handlePhotoError}
             onResize={this.handleResize}
             onResolutionChange={this.handleResolutionChange}
-            onSelectionActivate={this.handleSelectionActivate}
+            onSelectionOpen={this.handleSelectionOpen}
             onSelectionCreate={this.handleSelectionCreate}
-            onSelectionDeactivate={this.handleSelectionDeactivate}
+            onSelectionReshape={this.handleSelectionReshape}
+            onSelectionClose={this.handleSelectionClose}
+            onSelectionActivate={this.handleSelectionActivate}
             onSelectText={this.handleTextSelection}
             onTextureChange={this.handleTextureChange}
             onWheelPan={this.handleWheelPan}

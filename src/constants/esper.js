@@ -17,6 +17,14 @@ export default {
     ZOOM_OUT: 'zoomOut'
   },
 
+  HANDLE: {
+    box: 7,
+    vertex: 5,
+    hovered: 9,
+    tolerance: 5,
+    threshold: 3
+  },
+
   OVERLAY: {
     NONE: false,
     SPLIT: 'split',
@@ -31,12 +39,16 @@ export default {
     textLayer: {
       fill: { color: 0x00ffff, alpha: 0.33 }
     },
+    handle: {
+      line: { color: 0x5c93e5, alpha: 1 },
+      fill: { color: 0xffffff, alpha: 1 }
+    },
     selection: {
       default: {
         line: { color: 0x5c93e5, alpha: 1 },
         fill: { color: 0xcedef7, alpha: 0.4 }
       },
-      active: {
+      hovered: {
         line: { color: 0x5c93e5, alpha: 1 },
         fill: { color: 0xcedef7, alpha: 0.8 }
       },

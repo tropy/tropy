@@ -944,6 +944,14 @@ export const IconArrow = i('Arrow', (
   </svg>
 ))
 
+export const IconArrowFilled = i('ArrowFilled', (
+  <svg width="16" height="16" viewBox="2 2 16 16" overflow="visible">
+    <g className="line" fill="currentColor">
+      <path d="M5,2V19l5-6h7L5,2Z"/>
+    </g>
+  </svg>
+))
+
 
 /* 24 x 24 */
 
