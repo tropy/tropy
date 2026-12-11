@@ -160,14 +160,14 @@ const ESPER = {
 
   CURSOR: {
     arrow: {
-      default: 'arrow',
-      active: 'arrow',
+      default: 'arrow-black',
+      active: 'arrow-black',
       x: 1,
       y: 1
     },
     move: {
-      default: 'arrow',
-      active: 'arrow',
+      default: 'arrow-black',
+      active: 'arrow-black',
       x: 1,
       y: 1
     },
@@ -184,10 +184,10 @@ const ESPER = {
       y: 7
     },
     vertex: {
-      default: 'ghost',
-      active: 'ghost',
-      x: 8,
-      y: 8
+      default: 'arrow-white',
+      active: 'arrow-white',
+      x: 1,
+      y: 1
     },
     zoomIn: {
       default: 'zoom-in',
