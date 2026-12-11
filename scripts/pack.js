@@ -101,6 +101,14 @@ const PUBLISHER = [
   'C=US'
 ].join(', ')
 
+// Plate color behind the StoreLogo (e.g. in App Installer),
+// matching the center of each channel's icon gradient.
+const BACKGROUND_COLOR = {
+  latest: '#5c93e5',
+  beta: '#68c1e8',
+  alpha: '#ebeef6'
+}
+
 // Returns the newest Windows SDK bin folder with MSIX tools
 // for this machine (x64 tools run emulated on arm64).
 function detectWindowsSDK () {
@@ -440,7 +448,8 @@ const exports = {
       Version: `${v.major}.${v.minor}.${v.patch}.${revision}`,
       Arch: arch,
       DisplayName: qualified.product,
-      Executable: `${qualified.name}.exe`
+      Executable: `${qualified.name}.exe`,
+      BackgroundColor: BACKGROUND_COLOR[channel]
     }
 
     rmSync(output, { force: true })
