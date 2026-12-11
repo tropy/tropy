@@ -7,6 +7,7 @@ import sharp, { defaults, init } from './sharp.js'
 import { inspectPdfPage } from './pdf.js'
 import { debug, warn } from '../common/log.js'
 import { pMap, pick, restrict } from '../common/util.js'
+import { isRectangle, translate } from '../common/geometry.js'
 import { rgb } from '../css.js'
 import { IMAGE, MIME } from '../constants/index.js'
 import { exif as exifns } from '../common/ns.js'
@@ -314,6 +315,10 @@ export class Image extends Asset {
         width: selection.width,
         height: selection.height
       })
+
+      if (selection.polygon && !isRectangle(selection.polygon)) {
+        image = await mask(image, selection)
+      }
     }
 
     if (size) {
@@ -363,4 +368,25 @@ export class Image extends Asset {
   static QUALITY = {
     48: 85, 512: 90, full: 95
   }
+}
+
+// The mask must match the current size exactly.
+// Subsequent operations (e.g., resize) are applied to the masked image.
+async function mask (image, { x, y, width, height, polygon }) {
+  let points = translate(polygon, { x: -x, y: -y })
+  let svg = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`,
+    `<polygon points="${points.flat().join(' ')}"/>`,
+    '</svg>'
+  ].join('')
+
+  let { data, info } = await image
+    .ensureAlpha()
+    .composite([{ input: Buffer.from(svg), blend: 'dest-in' }])
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+
+  return sharp(data, {
+    raw: { width: info.width, height: info.height, channels: info.channels }
+  })
 }

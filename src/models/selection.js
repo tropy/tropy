@@ -1,6 +1,8 @@
-import { empty, pick } from '../common/util.js'
+import assert from 'node:assert'
+import { empty, json, omit, pick, stringify } from '../common/util.js'
 import { props } from '../common/export.js'
-import { into, select } from '../common/query.js'
+import { close, open, rectangle, round } from '../common/geometry.js'
+import { into, select, update } from '../common/query.js'
 import sql, { IN } from '../common/sql.js'
 import image from './image.js'
 import metadata from './metadata.js'
@@ -37,6 +39,7 @@ async function load (db, ids) {
         'photo_id AS photo',
         'x',
         'y',
+        'polygon',
         'width',
         'height',
         'angle',
@@ -54,11 +57,15 @@ async function load (db, ids) {
         .join('images', { using: 'id' })
         .join('selections', { using: 'id' })
         .where({ id: ids }),
-      ({ id, created, modified, mirror, negative, ...data }) => {
+      ({ id, created, modified, mirror, negative, polygon, ...data }) => {
         data.created = new Date(created)
         data.modified = new Date(modified)
         data.mirror = !!mirror
         data.negative = !!negative
+
+        data.polygon = (polygon != null) ?
+          open(json(polygon)) :
+          rectangle(data)
 
         if (id in selections)
           Object.assign(selections[id], data)
@@ -100,6 +107,9 @@ async function load (db, ids) {
   return selections
 }
 
+const ring = (polygon) =>
+  stringify(close(round(polygon)))
+
 
 export default {
   load,
@@ -110,6 +120,7 @@ export default {
     photo,
     x,
     y,
+    polygon,
     position,
     data,
     ...image
@@ -123,8 +134,7 @@ export default {
       id,
       photo_id: photo,
       position,
-      x,
-      y
+      polygon: ring(polygon ?? rectangle({ x, y, ...image }))
     }))
 
     if (!empty(data)) {
@@ -140,8 +150,8 @@ export default {
     await image.copy(db, { source, target: id })
 
     await db.run(`
-      INSERT INTO selections (id, photo_id, position, x, y)
-        SELECT ?, ?, position, x, y
+      INSERT INTO selections (id, photo_id, position, x, y, polygon)
+        SELECT ?, ?, position, x, y, polygon
           FROM selections
           WHERE id = ?`, id, photo, source)
 
@@ -154,6 +164,25 @@ export default {
       selection: (await load(db, [id]))[id],
       notes,
       transcriptions
+    }
+  },
+
+  async save (db, { id, timestamp, polygon, ...data }) {
+    assert(id != null, 'missing selection id')
+
+    if (polygon != null) {
+      await db.run(
+        ...update('selections')
+          .set({ polygon: ring(polygon) })
+          .where({ id }))
+    }
+
+    data = omit(data, ['x', 'y', 'width', 'height'])
+
+    await image.save(db, { id, timestamp, ...data })
+
+    if (timestamp != null && empty(pick(data, props.image))) {
+      await subject.touch(db, { id, timestamp })
     }
   },
 

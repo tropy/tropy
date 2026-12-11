@@ -1,7 +1,8 @@
-import { Container, Graphics, Rectangle } from 'pixi.js'
+import { Container, Graphics, Polygon } from 'pixi.js'
 import { BLANK } from '../common/util.js'
 import { ESPER } from '../constants/index.js'
 import { getActiveTool, normalize } from './util.js'
+import { rectangle } from '../common/geometry.js'
 
 
 export class SelectionLayer extends Container {
@@ -84,6 +85,10 @@ export class SelectionLayer extends Container {
   }
 }
 
+const outline = ({ x, y, width, height, polygon }) =>
+  (polygon ?? ((width && height) ? rectangle({ x, y, width, height }) : null))
+    ?.flat()
+
 
 export class Selection extends Graphics {
   constructor () {
@@ -107,16 +112,18 @@ export class Selection extends Graphics {
 
   update (
     scale = 1,
-    { x, y, width, height } = this.data,
+    data = this.data,
     state = this.isActive ? 'active' : 'default'
   ) {
     this.clear()
-    if (!width || !height) return
+
+    let points = outline(data)
+    if (!points) return
 
     let colors = ESPER.COLOR.selection[state]
 
     this
-      .rect(x, y, width, height)
+      .poly(points, true)
       .fill(colors.fill)
       .stroke({ width: scale, ...colors.line })
   }
@@ -127,9 +134,7 @@ export class Selection extends Graphics {
     if (this.isBlank || this.parent.eventMode !== 'none') {
       this.hitArea = null
     } else {
-      this.hitArea = new Rectangle(
-        data.x, data.y, data.width, data.height
-      )
+      this.hitArea = new Polygon(outline(data))
     }
   }
 }
@@ -153,17 +158,17 @@ export class SelectionOverlay extends Container {
 
     let scale = 1 / this.parent.scale.y
     let { bg } = this.parent
-    let { x, y, width, height } = this.active
+    let points = outline(this.active)
 
     this.children[1]
-      .rect(x, y, width, height)
+      .poly(points, true)
       .fill({ color: 0, alpha: 0 })
       .stroke({ width: scale, ...ESPER.COLOR.mask.line })
 
     this.children[0]
       .rect(0, 0, bg.width, bg.height)
       .fill(ESPER.COLOR.mask.fill)
-      .rect(x, y, width, height)
+      .poly(points, true)
       .cut()
   }
 
