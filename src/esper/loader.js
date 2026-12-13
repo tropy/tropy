@@ -65,7 +65,9 @@ export class Loader extends EventEmitter {
     let bitmap = await this.load(url)
     let source = new ImageSource({
       label: url,
-      resource: bitmap
+      resource: bitmap,
+      // Mipmaps keep the photo smooth when zoomed out. See #218
+      autoGenerateMipmaps: true
     })
 
     return new Texture({ source })

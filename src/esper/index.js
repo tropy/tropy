@@ -111,7 +111,6 @@ export default class Esper extends EventEmitter {
     this.loader = new Loader()
 
     this.removeResolutionListener = onResolutionChange(this.handleResolutionChange)
-    this.on('change', this.handleResolutionChange)
 
     on(this.app.canvas, 'wheel', this.handleWheel, { passive: true })
 
@@ -450,15 +449,7 @@ export default class Esper extends EventEmitter {
   }
 
   handleResolutionChange = debounce(() => {
-    let resolution = getResolution()
-
-    // On low-res screens, we render at 2x resolution
-    // when zooming out to improve quality. See #218
-    if (resolution < 2 && this.photo && this.photo.scale.y < 1) {
-      resolution = 2
-    }
-
-    this.resolution = resolution
+    this.resolution = getResolution()
   }, 500)
 
   constrain (position = this.photo.position, ...args) {
