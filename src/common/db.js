@@ -87,7 +87,6 @@ export class Database extends EventEmitter {
       destroy: (conn) => this.destroy(conn)
     }, {
       min: 0,
-      idleTimeoutMillis: 1000 * 60 * 3,
       acquireTimeoutMillis: 1000 * 60,
       ...opts,
       max
