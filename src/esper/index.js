@@ -142,6 +142,9 @@ export default class Esper extends EventEmitter {
     this.removeResolutionListener()
     this.removeResolutionListener = null
 
+    this.loader.destroy()
+    this.loader = null
+
     this.app.destroy(true, true)
     this.removeAllListeners()
 
