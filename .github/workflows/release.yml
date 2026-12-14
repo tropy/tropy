@@ -23,7 +23,7 @@ jobs:
 
   build-linux:
     needs: create-release
-    name: ${{ matrix.image }} ${{ matrix.arch }} ${{ matrix.tag }}
+    name: ${{ matrix.image }} ${{ matrix.arch }}
     runs-on: ${{ matrix.image }}
     environment: release
     strategy:
@@ -34,89 +34,30 @@ jobs:
             arch: x64
           - image: ubuntu-22.04-arm
             arch: arm64
-          - image: ubuntu-24.04
-            arch: x64
-            tag: 'shared'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          architecture: ${{ matrix.arch }}
-          cache: npm
-      - name: Setup npm
-        run: npm install -g npm@12
-      - name: Setup Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.x'
-      - name: Install requirements for node-gyp
-        run: pip install setuptools
+      - name: Setup
+        uses: ./.github/actions/setup
 
-      - name: Install NPM modules
-        run: npm clean-install --no-progress --ignore-scripts
       - name: Verify NPM signatures
         run: npm audit signatures
-      - name: Install Electron
-        run: npx electron --no-sandbox -v
-
-      - name: Install system libvips
-        if: matrix.tag == 'shared'
-        run: |
-          # Install libvips dependencies
-          sudo apt-get update
-          sudo apt-get install meson pkg-config \
-            libarchive-dev libcgif-dev libexif-dev libheif-dev libheif-plugin-aomenc \
-            libimagequant-dev libjpeg-dev libjxl-dev liblcms2-dev libopenjp2-7-dev libpango1.0-dev \
-            libpng-dev libpoppler-glib-dev librsvg2-dev libtiff5-dev libwebp-dev
-          # Fetch required libvips
-          mkdir vendor/vips
-          export VV=$(jq .config.libvips node_modules/sharp/package.json | tr -d "><='\"")
-          curl -sL --retry 3 https://github.com/libvips/libvips/releases/download/v${VV}/vips-${VV}.tar.xz \
-            | tar xJC vendor/vips --strip-components=1
-          # Build and install libvips
-          cd vendor/vips
-          meson setup build
-          meson compile -C build
-          sudo meson install -C build
-          sudo ldconfig
-          # Set env variable
-          echo "SHARP_FORCE_GLOBAL_LIBVIPS=true" >> $GITHUB_ENV
 
       - name: Install patchelf
-        if: matrix.tag != 'shared'
-        env:
-          PATCHELF_VERSION: 0.19.3
-        run: |
-          case $(uname -m) in
-            x86_64) SHA=38861b171079e440b25ac86483284f690d0ee7921dba98b0c8fe04a9b0a11667 ;;
-            aarch64) SHA=2281dd071995b449b9ce7c53c71d6d56ec3a280ae1cc66b779442abf624f7c10 ;;
-          esac
-          curl -sSfL --retry 3 -o $RUNNER_TEMP/patchelf.tar.gz \
-            https://github.com/NixOS/patchelf/releases/download/${PATCHELF_VERSION}/patchelf-${PATCHELF_VERSION}-$(uname -m).tar.gz
-          echo "$SHA  $RUNNER_TEMP/patchelf.tar.gz" | sha256sum -c
-          mkdir $RUNNER_TEMP/patchelf
-          tar xzf $RUNNER_TEMP/patchelf.tar.gz -C $RUNNER_TEMP/patchelf
-          echo "$RUNNER_TEMP/patchelf/bin" >> $GITHUB_PATH
+        uses: ./.github/actions/patchelf
 
       - name: Rebuild native modules
-        run: node scripts/rebuild.js --force --verbose --arch ${{ matrix.arch }}
+        run: node scripts/rebuild.js --force --verbose
 
       - name: Create production build
-        run: npm run build -- --arch ${{ matrix.arch }}
-        env:
-          TROPY_TARGET_ARCH: ${{ matrix.arch }}
+        run: npm run build
 
       - name: Run end-to-end tests
         run: xvfb-run npm run test:e2e -- --dist
 
       - name: Create release assets
-        run: npm run pack -- --arch ${{ matrix.arch }}
-        env:
-          PACK_TAG: ${{ matrix.tag }}
+        run: npm run pack
 
       - name: Upload release assets
         uses: ncipollo/release-action@v1
@@ -138,12 +79,11 @@ jobs:
     name: ${{ matrix.image }} ${{ matrix.arch }}
     runs-on: ${{ matrix.image }}
     environment: release
-
     strategy:
       fail-fast: false
       matrix:
         include:
-          - image: macos-15-intel
+          - image: macos-26-intel
             arch: x64
           - image: macos-26
             arch: arm64
@@ -151,30 +91,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          architecture: ${{ matrix.arch }}
-          cache: npm
-      - name: Setup npm
-        run: npm install -g npm@12
-      - name: Setup Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.x'
-      - name: Install requirements for node-gyp
-        run: pip install setuptools
+      - name: Setup
+        uses: ./.github/actions/setup
 
-      - name: Install NPM modules
-        run: npm clean-install --no-progress --ignore-scripts
       - name: Verify NPM signatures
         run: npm audit signatures
-      - name: Install Electron
-        run: npx electron --no-sandbox -v
 
       - name: Rebuild native modules
-        run: node scripts/rebuild.js --force --verbose --arch ${{ matrix.arch }}
+        run: node scripts/rebuild.js --force --verbose
 
       - name: Setup keychain and signing certificates
         run: |
@@ -201,9 +125,8 @@ jobs:
           NOTARY_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
 
       - name: Create production build
-        run: npm run build -- --arch ${{ matrix.arch }}
+        run: npm run build
         env:
-          TROPY_TARGET_ARCH: ${{ matrix.arch }}
           SIGN_CERT: ${{ secrets.MAC_CERT_ID }}
           SIGN_KEYCHAIN: ${{ secrets.KEYCHAIN }}
           NOTARY_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
@@ -213,7 +136,7 @@ jobs:
         run: npm run test:e2e -- --dist
 
       - name: Create release assets
-        run: npm run pack -- --arch ${{ matrix.arch }}
+        run: npm run pack
 
       - name: Upload release assets
         uses: ncipollo/release-action@v1
@@ -239,7 +162,6 @@ jobs:
     permissions:
       contents: write
       id-token: write
-
     strategy:
       fail-fast: false
       matrix:
@@ -252,32 +174,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          architecture: ${{ matrix.arch }}
-          cache: npm
-      - name: Setup npm
-        run: npm install -g npm@12
-      - name: Setup Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.x'
-      - name: Install requirements for node-gyp
-        run: pip install setuptools
+      - name: Setup
+        uses: ./.github/actions/setup
 
-      - name: Install NPM modules
-        run: npm clean-install --no-progress --ignore-scripts
       - name: Verify NPM signatures
         run: npm audit signatures
+
       - name: Select 7-Zip for host arch
         run: npm rebuild electron-winstaller
-      - name: Install Electron
-        run: npx electron --no-sandbox -v
 
       - name: Rebuild native modules
-        run: node scripts/rebuild.js --force --verbose --arch ${{ matrix.arch }}
+        run: node scripts/rebuild.js --force --verbose
 
       - name: Setup Java for code signing
         uses: actions/setup-java@v6
@@ -286,15 +193,14 @@ jobs:
           java-version: 21
 
       - name: Create production build
-        run: npm run build -- --arch ${{ matrix.arch }}
-        env:
-          TROPY_TARGET_ARCH: ${{ matrix.arch }}
+        run: npm run build
 
       - name: Run end-to-end tests
         run: npm run test:e2e -- --dist
 
       - name: Create release assets
-        run: npm run pack -- --arch ${{ matrix.arch }}
+        run: npm run pack
+
       - name: Verify code signatures
         run: ./scripts/sign-win32-verify.ps1
 

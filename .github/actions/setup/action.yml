@@ -1,0 +1,26 @@
+name: Setup
+description: Setup Tropy dev/build environment
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: 26
+        cache: npm
+    - name: Setup npm
+      shell: bash
+      run: npm install -g npm@12
+    - name: Setup Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.x'
+    - name: Install requirements for node-gyp
+      shell: bash
+      run: pip install setuptools
+    - name: Install NPM modules
+      shell: bash
+      run: npm clean-install --no-progress --ignore-scripts
+    - name: Install Electron
+      shell: bash
+      run: npx electron --no-sandbox -v
