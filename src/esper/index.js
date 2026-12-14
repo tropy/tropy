@@ -510,11 +510,13 @@ export default class Esper extends EventEmitter {
         }
       })
       .onStop(() => {
+        tween.remove()
         if (scope != null) group[scope] = null
         if (typeof stop === 'function') stop()
         if (typeof done === 'function') done()
       })
       .onComplete(() => {
+        tween.remove()
         if (scope != null) group[scope] = null
         if (typeof complete === 'function') complete()
         if (typeof done === 'function') done()
