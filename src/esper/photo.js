@@ -39,6 +39,7 @@ export class Photo extends Container {
 
     this.bg = new Sprite()
     this.addChild(this.bg)
+    this.onRender = this.snap
 
     this.bg.filters = [
       new AdjustmentFilter(),
@@ -174,6 +175,17 @@ export class Photo extends Container {
     this.pivot.copyFrom(this.#pivot)
 
     this.#pivot = null
+  }
+
+  // Aligns bg.position with the device pixel grid
+  snap () {
+    let res = this.#resolution
+    let origin = this.toGlobal({ x: 0, y: 0 })
+
+    origin.x = Math.round(origin.x * res) / res
+    origin.y = Math.round(origin.y * res) / res
+
+    this.toLocal(origin, undefined, this.bg.position)
   }
 
   handleResolutionChange (resolution = getResolution()) {
