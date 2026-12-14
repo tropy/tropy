@@ -66,7 +66,13 @@ export function mkesper (defaults) {
       let instance = esper.current
       instance.render()
 
-      let { gl } = instance.app.renderer
+      let { gl, name } = instance.app.renderer
+
+      if (gl == null)
+        throw new Error(
+          `pixels() requires WebGL, but esper uses the ${name} renderer: ` +
+          'without a GPU, run spark with --enable-unsafe-swiftshader')
+
       let width = gl.drawingBufferWidth
       let height = gl.drawingBufferHeight
       let rows = new Uint8Array(width * height * 4)
