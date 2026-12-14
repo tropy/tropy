@@ -1,7 +1,7 @@
 import assert from 'node:assert'
 import { EventEmitter } from 'node:events'
 import { readFile } from 'node:fs/promises'
-import { createPool, Pool } from 'generic-pool'
+import { createPool } from 'generic-pool'
 import { canWrite } from './fs.js'
 import { Client } from './sqlite.js'
 import { Migration } from './migration.js'
@@ -23,15 +23,6 @@ const M = {
   },
   'wx+': {
     readonly: false, fileMustExist: false
-  }
-}
-
-{
-  // PATCH generic-pool to ensure that no more connections are created
-  // while draining the pool!
-  let dispense = Pool.prototype._dispense
-  Pool.prototype._dispense = function () {
-    if (!this._draining) dispense.call(this)
   }
 }
 
@@ -95,8 +86,6 @@ export class Database extends EventEmitter {
     this.pool
       .on('factoryCreateError', (err) => {
         warn({ err }, 'failed to create db connection')
-        // Reject the pending request instead of waiting for it to time out!
-        this.pool._waitingClientsQueue.dequeue()?.reject(err)
       })
       .on('factoryDestroyError', (err) => {
         this.emit('error', err)

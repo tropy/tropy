@@ -184,6 +184,7 @@
   "patchedDependencies": {
     "v8-to-istanbul@9.3.0": "patches/v8-to-istanbul@9.3.0.patch",
     "sharp@0.35.5": "patches/sharp@0.35.5.patch",
-    "better-sqlite3@13.2.0": "patches/better-sqlite3@13.2.0.patch"
+    "better-sqlite3@13.2.0": "patches/better-sqlite3@13.2.0.patch",
+    "generic-pool@3.9.0": "patches/generic-pool@3.9.0.patch"
   }
 }

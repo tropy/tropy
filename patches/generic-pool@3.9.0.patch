@@ -1,0 +1,28 @@
+--- a/lib/Pool.js	
++++ b/lib/Pool.js	
+@@ -228,9 +228,11 @@
+ 
+     const resourceShortfall =
+       numWaitingClients - this._potentiallyAllocableResourceCount;
+ 
+-    const actualNumberOfResourcesToCreate = Math.min(
++    // Create no resources while draining, but keep dispatching
++    // available ones to the clients still waiting.
++    const actualNumberOfResourcesToCreate = this._draining ? 0 : Math.min(
+       this.spareResourceCapacity,
+       resourceShortfall
+     );
+     for (let i = 0; actualNumberOfResourcesToCreate > i; i++) {
+@@ -334,8 +336,12 @@
+         return null;
+       })
+       .catch(reason => {
+         this.emit(FACTORY_CREATE_ERROR, reason);
++        // Fail the next waiting client, instead of retrying
++        // until it times out.
++        const clientResourceRequest = this._waitingClientsQueue.dequeue();
++        if (clientResourceRequest) clientResourceRequest.reject(reason);
+         this._dispense();
+       });
+   }
+ 

@@ -224,6 +224,24 @@ describe('Database', () => {
         await db.close()
         await db.close()
       })
+
+      it('lets calls waiting for a connection finish', async () => {
+        let busy = new Database(dbFile, 'w+', { max: 1, acquireTimeoutMillis: 2000 })
+
+        try {
+          let conn = await busy.pool.acquire()
+          let waiting = busy.get('SELECT 1 AS x')
+          let closed = busy.close()
+
+          // Release only once close has started draining the pool.
+          await delay(0)
+          await busy.pool.release(conn)
+          expect(await waiting).to.eql({ x: 1 })
+          await closed
+        } finally {
+          await busy.close()
+        }
+      })
     })
 
     describe('locks', () => {
