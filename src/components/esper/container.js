@@ -38,7 +38,7 @@ export const EsperContainer = React.forwardRef(({
         mouseover,
         'overlay-mode': hasOverlayToolbar
       })}
-      onMouseDown={handleMouseDown}
+      onMouseDownCapture={handleMouseDown}
       ref={onMount}
       tabIndex={isDisabled ? -1 : tabIndex}>
       {children}
