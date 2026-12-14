@@ -54,8 +54,8 @@ jobs:
       - name: Run tests (xvfb)
         if: runner.os == 'Linux'
         run: |
-          xvfb-run npm run test:unit -- --enable-unsafe-swiftshader
-          xvfb-run npm run test:e2e
+          xvfb-run -a npm run test:unit -- --enable-unsafe-swiftshader
+          xvfb-run -a npm run test:e2e
       - name: Run tests
         if: runner.os != 'Linux'
         run: npm test
