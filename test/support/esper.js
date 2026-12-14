@@ -70,9 +70,8 @@ export function mkesper (defaults) {
 
       if (gl == null)
         throw new Error(
-          `pixels() requires WebGL, but esper uses the ${name} renderer ` +
-          `(${webglError()}): without a GPU, run spark with ` +
-          '--enable-unsafe-swiftshader')
+          `pixels() requires WebGL, but esper uses the ${name} renderer: ` +
+          'without a GPU, run spark with --enable-unsafe-swiftshader')
 
       let width = gl.drawingBufferWidth
       let height = gl.drawingBufferHeight
@@ -99,14 +98,16 @@ export function mkesper (defaults) {
   return esper
 }
 
-function webglError () {
-  let message = 'no reason given'
-  let canvas = document.createElement('canvas')
+let supported
 
-  canvas.addEventListener('webglcontextcreationerror', (event) => {
-    message = event.statusMessage || message
-  })
+// Whether esper can render here, as a skip condition for tests
+// which need its renderer (WebGL for now, eventually WebGPU).
+// Without a GPU, run spark with --enable-unsafe-swiftshader.
+export function isSupported () {
+  if (supported == null) {
+    let canvas = document.createElement('canvas')
+    supported = (canvas.getContext('webgl2') || canvas.getContext('webgl')) != null
+  }
 
-  canvas.getContext('webgl2') || canvas.getContext('webgl')
-  return message
+  return supported
 }

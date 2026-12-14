@@ -1,4 +1,4 @@
-import { mkesper } from '../support/esper.js'
+import { isSupported, mkesper } from '../support/esper.js'
 
 // Measures the photo in a rendered 1px checkerboard. Defects are
 // grey pixels (resampled) and pixels equal to their right or bottom
@@ -30,7 +30,7 @@ const measure = ({ data, width, height }) => {
 }
 
 describe('esper', () => {
-  describe('at 100%', () => {
+  describe('at 100%', { skip: !isSupported() }, () => {
     const esper = mkesper({ height: 200 })
 
     for (let resolution of [1, 1.5, 2]) {
