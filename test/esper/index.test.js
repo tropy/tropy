@@ -1,5 +1,6 @@
 import Esper from '#tropy/esper/index.js'
 import { Photo } from '#tropy/esper/photo.js'
+import { mkesper } from '../support/esper.js'
 
 // Fakes the transform of a photo container: rotation is applied
 // around the origin, then the result is scaled and translated.
@@ -90,6 +91,27 @@ describe('esper', () => {
     it('keeps the padding of a single edge', () => {
       expect(reveal(photo(), rect(20, 10), { padding: { top: 20 } }))
         .to.eql({ x: 0, y: 10 })
+    })
+  })
+
+  describe('animations', () => {
+    const esper = mkesper({ width: 100, height: 100 })
+
+    const mint = {
+      src: F.image.url('mint.png'),
+      width: 240,
+      height: 240
+    }
+
+    it('are released when they finish', async () => {
+      let { photo: prev } = await esper.load(mint)
+      await esper.load(mint)
+      esper.settle()
+
+      expect(prev.destroyed).to.be.true
+
+      for (let group of esper.current.tweens)
+        expect(group.getAll()).to.be.empty
     })
   })
 })
