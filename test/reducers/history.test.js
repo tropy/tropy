@@ -66,6 +66,17 @@ describe('History Reducer', () => {
       expect(reduce(save(1), save(2)).past).to.have.length(2)
     })
 
+    it('merges saves of the same fields only', () => {
+      let save = (data) => ({ type: SELECTION.SAVE, payload: { id: 1, data } })
+
+      expect(reduce(save({ angle: 0, hue: 1 }), save({ hue: 2, angle: 9 })).past)
+        .to.have.length(1)
+      expect(reduce(save({ polygon: [] }), save({ angle: 0 })).past)
+        .to.have.length(2)
+      expect(reduce(save({ angle: 0 }), save({ angle: 0, hue: 1 })).past)
+        .to.have.length(2)
+    })
+
     it('does not merge when the subject cannot be identified', () => {
       let undo = { type: PHOTO.SAVE, payload: { data: {} } }
 

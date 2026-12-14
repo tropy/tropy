@@ -5,11 +5,22 @@ function target ({ payload }) {
   return payload.id ?? payload.item ?? payload.photo
 }
 
+// Steps merge only if they change the same fields, 
+// because the merged step keeps the first undo only
+function fields ({ payload }) {
+  return (payload.data == null) ?
+    null :
+    Object.keys(payload.data).sort().join()
+}
+
 function canMerge (a, b) {
   if (a.redo.meta?.agent !== b.redo.meta?.agent)
     return false
 
   if (a.undo.type !== b.undo.type)
+    return false
+
+  if (fields(a.undo) !== fields(b.undo))
     return false
 
   let id = target(a.undo)

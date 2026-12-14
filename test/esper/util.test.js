@@ -1,5 +1,6 @@
 import {
-  centerOffset, covers, inset, intersects, intoView, textBounds, union
+  centerOffset, covers, getHandleCursor, inset, intersects, intoView,
+  textBounds, union
 } from '#tropy/esper/util.js'
 
 describe('esper/util', () => {
@@ -177,6 +178,23 @@ describe('esper/util', () => {
     it('survives rectangles without extent', () => {
       expect(centerOffset({ x: 5, y: 5 }, { x: 0, y: 0, width: 0, height: 0 }))
         .to.eql({ dx: 5, dy: 5 })
+    })
+  })
+
+  describe('getHandleCursor', () => {
+    it('matches the interior, edge or corner', () => {
+      expect(getHandleCursor(null)).to.be.null
+      expect(getHandleCursor([0, 0])).to.equal('move')
+      expect(getHandleCursor([1, 0])).to.equal('ew-resize')
+      expect(getHandleCursor([0, -1])).to.equal('ns-resize')
+      expect(getHandleCursor([1, 1])).to.equal('nwse-resize')
+      expect(getHandleCursor([-1, 1])).to.equal('nesw-resize')
+    })
+
+    it('follows rotation and mirroring', () => {
+      expect(getHandleCursor([1, 0], Math.PI / 2)).to.equal('ns-resize')
+      expect(getHandleCursor([1, 1], Math.PI / 2)).to.equal('nesw-resize')
+      expect(getHandleCursor([1, 1], 0, true)).to.equal('nesw-resize')
     })
   })
 })

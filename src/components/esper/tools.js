@@ -13,7 +13,7 @@ export const Tool = ({
   current,
   isDisabled,
   isReadOnly,
-  isSelectionActive,
+  isSelectionOpen,
   onChange
 }) => (
   <ToolGroup>
@@ -26,7 +26,7 @@ export const Tool = ({
     <ToolButton
       current={current}
       icon="Selection"
-      isDisabled={isDisabled || isReadOnly || isSelectionActive}
+      isDisabled={isDisabled || isReadOnly || isSelectionOpen}
       onChange={onChange}
       title="esper.tool.select"
       value={ESPER.TOOL.SELECT}/>

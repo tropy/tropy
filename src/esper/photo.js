@@ -1,7 +1,11 @@
-import { Container, ColorMatrixFilter, Sprite, Rectangle } from 'pixi.js'
+import {
+  Container, ColorMatrixFilter, Sprite, Rectangle
+} from 'pixi.js'
 import { AdjustmentFilter } from 'pixi-filters'
 import { SharpenFilter } from './filter/index.js'
-import { SelectionLayer, SelectionOverlay } from './selection.js'
+import {
+  SelectionHandles, SelectionLayer, SelectionOverlay, SelectionPreview
+} from './selection.js'
 import { TextLayer } from './text-layer.js'
 import { constrain, getActiveTool } from './util.js'
 import { getResolution } from '../dom.js'
@@ -53,6 +57,12 @@ export class Photo extends Container {
     this.selections = new SelectionLayer()
     this.addChild(this.selections)
 
+    this.preview = new SelectionPreview()
+    this.addChild(this.preview)
+
+    this.handles = new SelectionHandles()
+    this.addChild(this.handles)
+
     this.overlay = new SelectionOverlay()
     this.addChild(this.overlay)
 
@@ -86,7 +96,26 @@ export class Photo extends Container {
 
   set tool (tool) {
     this.#tool = tool
-    this.cursor = tool
+    this.setCursor()
+  }
+  
+  setCursor (cursor = this.defaultCursor) {
+    this.cursor = cursor
+
+    for (let selection of this.selections.children)
+      selection.cursor = (cursor === this.#tool) ? null : cursor
+  }
+
+  get defaultCursor () {
+    let { visible, mode } = this.handles
+
+    if (visible && mode === 'vertices' && this.#tool === ESPER.TOOL.ARROW)
+      return 'vertex'
+
+    if (this.alt && this.preview.draft == null && this.#tool === ESPER.TOOL.SELECT)
+      return 'vertex'
+
+    return this.#tool
   }
 
   getWidth (zoom = this.scale.y) {
@@ -268,7 +297,10 @@ export class Photo extends Container {
     this.#width = width
     this.#height = height
 
+    this.alt = state.alt
     this.selections.sync(props, state)
+    this.preview.sync(props, state)
+    this.handles.sync(props, state)
     this.overlay.sync(props, state)
     this.tool = getActiveTool(props, state)
     this.textLayer.sync(props, state)
@@ -276,7 +308,13 @@ export class Photo extends Container {
 
   update (dragState, textSelection) {
     if (this.selections.visible) {
-      this.selections.update(dragState)
+      let last = this.preview.created.at(-1)
+
+      this.preview.update()
+      this.selections.update(dragState, dragState?.reshape)
+      this.handles.update(
+        dragState ?? (last && { selection: last, tool: ESPER.TOOL.SELECT }),
+        dragState?.reshape)
     }
 
     if (this.overlay.visible) {
