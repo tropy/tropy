@@ -254,10 +254,11 @@ class Rebuilder {
 
         // Outside the bundle, sharp falls back to npm's prebuilt
         // binary if ours fails to load: remove it, so that it fails.
-        await fs.promises.rm(join(ROOT, 'node_modules', '@img', `sharp-${platformId}`), {
-          force: true,
-          recursive: true
-        })
+        await fs.promises.rm(
+          join(ROOT, 'node_modules', '@img', `sharp-${platformId}`, 'lib'), {
+            force: true,
+            recursive: true
+          })
       }
     ],
 
@@ -345,6 +346,8 @@ program
       for (let task of tasks)
         await rebuild(task, opts.force)
     }
+
+    await touchHiddenLockfile()
   })
 
 
@@ -370,6 +373,18 @@ async function rebuild (task, force) {
     await fs.promises.writeFile(task.stampPath, task.stamp)
   } else {
     say(`${task.name} rebuild skipped`)
+  }
+}
+
+// Subtle: Rebuild updates module folders and later
+// npm will re-patch sharp and better-sqlite3, dropping our builds.
+// By updating the lock file timestamp we avoid this.
+async function touchHiddenLockfile () {
+  let file = join(ROOT, 'node_modules', '.package-lock.json')
+
+  if (fs.existsSync(file)) {
+    let now = new Date()
+    await fs.promises.utimes(file, now, now)
   }
 }
 
