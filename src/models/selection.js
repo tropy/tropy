@@ -1,8 +1,7 @@
-import assert from 'node:assert'
-import { empty, json, omit, pick, stringify } from '../common/util.js'
+import { empty, json, pick, stringify } from '../common/util.js'
 import { props } from '../common/export.js'
 import { close, open, rectangle, round } from '../common/geometry.js'
-import { into, select, update } from '../common/query.js'
+import { into, select } from '../common/query.js'
 import sql, { IN } from '../common/sql.js'
 import image from './image.js'
 import metadata from './metadata.js'
@@ -164,25 +163,6 @@ export default {
       selection: (await load(db, [id]))[id],
       notes,
       transcriptions
-    }
-  },
-
-  async save (db, { id, timestamp, polygon, ...data }) {
-    assert(id != null, 'missing selection id')
-
-    if (polygon != null) {
-      await db.run(
-        ...update('selections')
-          .set({ polygon: ring(polygon) })
-          .where({ id }))
-    }
-
-    data = omit(data, ['x', 'y', 'width', 'height'])
-
-    await image.save(db, { id, timestamp, ...data })
-
-    if (timestamp != null && empty(pick(data, props.image))) {
-      await subject.touch(db, { id, timestamp })
     }
   },
 

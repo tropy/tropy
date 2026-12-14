@@ -5,15 +5,6 @@ export const rectangle = ({ x, y, width, height }) => [
   [x, y + height]
 ]
 
-export const isRectangle = (points) =>
-  points.length === 4 && points.every(([x, y], i) => {
-    let [nx, ny] = points[(i + 1) % 4]
-    return (x === nx) !== (y === ny)
-  })
-
-export const translate = (points, { x = 0, y = 0 }) =>
-  points.map(([px, py]) => [px + x, py + y])
-
 export const round = (points) =>
   points.map(([x, y]) => [Math.round(x), Math.round(y)])
 
