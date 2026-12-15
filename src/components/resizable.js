@@ -32,7 +32,8 @@ export class Resizable extends React.Component {
   get classes () {
     return ['resizable', this.props.className, {
       disabled: this.props.isDisabled,
-      resizing: this.state.isResizing
+      resizing: this.state.isResizing,
+      skipped: this.props.skip
     }]
   }
 
@@ -185,14 +186,13 @@ export class Resizable extends React.Component {
   }
 
   render () {
-    if (this.props.skip)
-      return this.props.children
-    else
-      return React.createElement(this.props.node, {
-        className: cx(this.classes),
-        ref: this.container,
-        style: this.style
-      }, this.props.children, this.renderHandle())
+    let { skip } = this.props
+
+    return React.createElement(this.props.node, {
+      className: cx(this.classes),
+      ref: this.container,
+      style: skip ? null : this.style
+    }, this.props.children, skip ? null : this.renderHandle())
   }
 
   static defaultProps = {
