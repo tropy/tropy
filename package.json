@@ -23,7 +23,7 @@
     "packageManager": {
       "name": "npm",
       "version": ">=12",
-      "onFail": "error"
+      "onFail": "warn"
     }
   },
   "main": "lib/main/index.js",
