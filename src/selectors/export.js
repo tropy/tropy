@@ -1,4 +1,4 @@
-import { ctx, props as properties } from '../common/export.js'
+import { builtins, ctx, props as properties } from '../common/export.js'
 import { xsd } from '../common/ns.js'
 import { version } from '../common/release.js'
 import { compact, blank, URI, get, pick } from '../common/util.js'
@@ -37,7 +37,7 @@ const exportItem = (context, item, state) => {
     template: item.template
   }
 
-  addMetadata(context, output, state.metadata[item.id], state.ontology)
+  addMetadata(context, output, state.metadata[item.id], state.ontology, builtins.item)
 
   if (item.lists.length > 0) {
     output.list = item.lists
@@ -66,7 +66,7 @@ const exportPhoto = (context, photo, state) => {
     ...pick(photo, properties.image)
   }
 
-  addMetadata(context, output, state.metadata[photo.id], state.ontology)
+  addMetadata(context, output, state.metadata[photo.id], state.ontology, builtins.photo)
 
   if (photo.notes.length > 0) {
     output.note = photo.notes.map(id =>
@@ -96,7 +96,7 @@ const exportSelection = (context, selection, state) => {
     ...pick(selection, properties.image)
   }
 
-  addMetadata(context, output, state.metadata[selection.id], state.ontology)
+  addMetadata(context, output, state.metadata[selection.id], state.ontology, builtins.selection)
 
   if (selection.notes.length > 0) {
     output.note = selection.notes.map(id =>
@@ -126,10 +126,11 @@ const exportTranscription = (transcription, opts) => (
     alto: opts?.format?.alto ? transcription.data : undefined
   })
 
-const addMetadata = (context, into, data, ontology = {}) => {
+const addMetadata = (context, into, data, ontology = {}, skip = []) => {
   for (let prop in data) {
     if (prop === 'id') continue
     if (prop === 'pending') continue
+    if (skip.includes(prop)) continue
 
     let [vocab, name] = URI.split(prop)
 

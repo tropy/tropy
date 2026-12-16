@@ -98,3 +98,25 @@ export const props = {
     ]
   }
 }
+
+export const builtins = {
+  item: [
+    tropy.list,
+    tropy.photo,
+    tropy.tag,
+    ...props.item.map(prop => tropy[prop])
+  ],
+  photo: [
+    tropy.note,
+    tropy.selection,
+    tropy.transcription,
+    ...props.photo.map(prop => tropy[prop]),
+    ...props.image.map(prop => tropy[prop])
+  ],
+  selection: [
+    tropy.note,
+    tropy.transcription,
+    ...props.selection.map(prop => tropy[prop]),
+    ...props.image.map(prop => tropy[prop])
+  ]
+}

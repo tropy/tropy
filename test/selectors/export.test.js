@@ -1,4 +1,5 @@
 import { version } from '#tropy/common/release.js'
+import { tropy, xsd } from '#tropy/common/ns.js'
 import { getExportItemIds, getExportItems } from '#tropy/selectors/export.js'
 import { create } from '#tropy/common/selection.js'
 
@@ -103,6 +104,56 @@ describe('Export Selectors', () => {
         expect(item).to.have.property(
           'http://example.org/contrast',
           state.metadata[1]['http://example.org/contrast'].text)
+      })
+    })
+
+    describe('metadata for built-in properties', () => {
+      let value = { text: '[object Object]', type: xsd.string }
+      let photoId = state.items[1].photos[0]
+      let selectionId = state.photos[photoId].selections[0]
+      let item, photo, selection
+
+      const tropyKeys = (obj) => Object.keys(obj).filter(key =>
+        key.startsWith('tropy:') || key.startsWith(tropy.BASE))
+
+      before(() => {
+        let metadata = {
+          ...state.metadata,
+          1: {
+            ...state.metadata[1],
+            [tropy.photo]: value,
+            [tropy.template]: value,
+            [tropy.x]: value
+          },
+          [photoId]: {
+            ...state.metadata[photoId],
+            [tropy.selection]: value,
+            [tropy.width]: value
+          },
+          [selectionId]: {
+            ...state.metadata[selectionId],
+            [tropy.note]: value,
+            [tropy.x]: value
+          }
+        }
+
+        item = getExportItems({ ...state, metadata }, { id: [1] })['@graph'][0]
+        photo = item.photo[0]
+        selection = photo.selection[0]
+      })
+
+      it('are not exported', () => {
+        expect(item.template).to.eql(state.items[1].template)
+        expect(photo.width).to.eql(state.photos[photoId].width)
+        expect(tropyKeys(photo)).to.be.empty
+
+        expect(selection.x).to.eql(state.selections[selectionId].x)
+        expect(selection).not.to.have.property('note')
+        expect(tropyKeys(selection)).to.be.empty
+      })
+
+      it('are exported when not built-in for the subject', () => {
+        expect(tropyKeys(item)).to.eql(['tropy:x'])
       })
     })
   })

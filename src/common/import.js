@@ -1,5 +1,5 @@
 import gt from 'semver/functions/gt.js'
-import * as ex from './export.js'
+import { ctx, builtins } from './export.js'
 import { expand } from './json.js'
 import { rdfs, tropy, xsd, dc, dcterms } from './ns.js'
 import { URI, any, array, morph, omit, get, decodeListPath } from './util.js'
@@ -9,13 +9,13 @@ export async function normalize (json) {
   if (Array.isArray(json)) {
     if (!json[0]?.['@context']) {
       json = {
-        '@context': ex.ctx.item,
+        '@context': ctx.item,
         '@graph': json
       }
     }
   } else {
     if (!json['@context']) {
-      json['@context'] = ex.ctx.item
+      json['@context'] = ctx.item
     }
   }
 
@@ -23,7 +23,7 @@ export async function normalize (json) {
   if (json.version && !gt(json.version, '1.8.0')) {
     json['@context'] = {
       ...json['@context'],
-      ...ex.ctx.item
+      ...ctx.item
     }
   }
 
@@ -142,31 +142,9 @@ export function *eachItem (graph) {
 }
 
 const props = {
-  item: [
-    '@id',
-    '@type',
-    tropy.list,
-    tropy.photo,
-    tropy.tag,
-    ...ex.props.item.map(prop => tropy[prop])
-  ],
-  photo: [
-    '@id',
-    '@type',
-    tropy.note,
-    tropy.selection,
-    tropy.transcription,
-    ...ex.props.photo.map(prop => tropy[prop]),
-    ...ex.props.image.map(prop => tropy[prop])
-  ],
-  selection: [
-    '@id',
-    '@type',
-    tropy.note,
-    tropy.transcription,
-    ...ex.props.selection.map(prop => tropy[prop]),
-    ...ex.props.image.map(prop => tropy[prop])
-  ]
+  item: ['@id', '@type', ...builtins.item],
+  photo: ['@id', '@type', ...builtins.photo],
+  selection: ['@id', '@type', ...builtins.selection]
 }
 
 props.photo.skip = [
