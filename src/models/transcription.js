@@ -59,8 +59,8 @@ export async function load (db, id) {
     'status',
     'angle',
     'mirror',
-    'created',
-    'modified'
+    "strftime('%Y-%m-%dT%H:%M:%f', created, 'localtime') AS created",
+    "strftime('%Y-%m-%dT%H:%M:%f', modified, 'localtime') AS modified"
   ).from('transcriptions')
 
   if (id) {
