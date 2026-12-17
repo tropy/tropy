@@ -226,6 +226,17 @@ describe('AccountService', () => {
       expect(listener.mock.callCount()).to.equal(0)
     })
 
+    it('reports a revoked link', async () => {
+      let listener = mock.fn()
+      account.on('revoked', listener)
+      fetch.mock.mockImplementation(withResponse(400, { error: 'invalid_grant' }))
+
+      await assert.rejects(account.refresh(), { code: 'token' })
+
+      expect(app.safe.account).to.be.undefined
+      expect(listener.mock.callCount()).to.equal(1)
+    })
+
     it('ignores responses for a link that is gone', async () => {
       let response = Promise.withResolvers()
       fetch.mock.mockImplementation(() => response.promise)

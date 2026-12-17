@@ -315,6 +315,7 @@ export class AccountService extends EventEmitter {
         delete this.app.safe?.account
         delete this.tokenSet
         this.emit('change')
+        this.emit('revoked')
         throw new AccountError('token', 'error.account.profile.token')
       }
     }

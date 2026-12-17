@@ -968,6 +968,10 @@ en:
               other {# template files}
             } could not be imported.
   flash:
+    account:
+      unlinked:
+        message: This device was unlinked from your Tropy account.
+        confirm: Link Again
     update:
       ready:
         message: >-

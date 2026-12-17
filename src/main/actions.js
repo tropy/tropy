@@ -84,6 +84,10 @@ export const photo = {
   rotate: a('photo.rotate')
 }
 
+export const prefs = {
+  update: a('prefs.update')
+}
+
 export const project = {
   close: a('project.close'),
   open: a('project.open'),

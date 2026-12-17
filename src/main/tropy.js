@@ -784,9 +784,14 @@ export class Tropy extends EventEmitter {
         this.wm.fromEvent(event))
     })
 
-    ipc.on(FLASH.HIDE, (_, { id, confirm }) => {
+    ipc.on(FLASH.HIDE, async (_, { id, confirm }) => {
       if (id === 'update.ready' && confirm) {
         this.updater.install()
+      }
+
+      if (id === 'account.unlinked' && confirm) {
+        await this.showPreferencesWindow()
+        this.dispatch(act.prefs.update({ pane: 'account' }), this.wm.first('prefs'))
       }
     })
 
@@ -801,6 +806,11 @@ export class Tropy extends EventEmitter {
     this.account.on('change', () => {
       this.wm.broadcast('account', this.account.status)
       this.persist()
+    })
+
+    // Windows opened later miss the flash: accepted for now.
+    this.account.on('revoked', () => {
+      this.wm.broadcast('dispatch', act.flash.show({ id: 'account.unlinked' }))
     })
 
     this.wm.on('show-menu', (win, pos) => {
