@@ -1,6 +1,7 @@
 import { arch, platform } from 'node:process'
 import parse from 'semver/functions/parse.js'
 import pkg from '../../package.json' with { type: 'json' }
+import { osName } from './os.js'
 import { titlecase } from './util.js'
 
 const {
@@ -34,6 +35,9 @@ export const feed = (platform === 'win32' && !appx)
   : `https://tropy.org/update/${channel}/${platform}/${arch}/${version}`
 
 export const authUrl = 'https://accounts.tropy.org'
+
+export const userAgent =
+  `${productName}/${version} (${osName}; ${arch}; ${channel})`
 
 export {
   author,

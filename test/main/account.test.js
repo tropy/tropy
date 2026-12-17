@@ -238,6 +238,15 @@ describe('AccountService', () => {
     })
   })
 
+  describe('post', () => {
+    it('identifies the app version', async () => {
+      await account.post('/token')
+
+      let { headers } = fetch.mock.calls[0].arguments[1]
+      expect(headers['user-agent']).to.match(/^Tropy\/\S+ \(\w+; \w+; \w+\)$/)
+    })
+  })
+
   describe('unlink', () => {
     it('posts to /revoke and clears the stored account', async () => {
       app.safe.account = { token: 't-1', username: 'ariadne' }

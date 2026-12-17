@@ -8,7 +8,7 @@ import { jwtVerify } from 'jose/jwt/verify'
 import { AccountError } from '../common/error.js'
 import { debug, info, warn } from '../common/log.js'
 import { osName } from '../common/os.js'
-import { authUrl, qualified, version } from '../common/release.js'
+import { authUrl, qualified, userAgent, version } from '../common/release.js'
 import { TokenSet } from '../common/token-set.js'
 import { dedupe } from '../common/util.js'
 import { ipcServiceHandler } from './ipc.js'
@@ -108,7 +108,8 @@ export class AccountService extends EventEmitter {
         body,
         headers: {
           ...headers,
-          accept: 'application/json'
+          accept: 'application/json',
+          'user-agent': userAgent
         },
         signal
       })
