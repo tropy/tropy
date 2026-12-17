@@ -200,7 +200,7 @@ export class Tropy extends EventEmitter {
     })
   }
 
-  async showPreferencesWindow () {
+  async showPreferencesWindow ({ pane } = {}) {
     let win = this.wm.current()
     let project = this.pm.get(win)
 
@@ -214,6 +214,9 @@ export class Tropy extends EventEmitter {
       title: this.dict.window.prefs.title,
       parent: win
     })
+
+    if (pane)
+      this.dispatch(act.prefs.update({ pane }), this.wm.first('prefs'))
   }
 
   async restore () {
@@ -790,8 +793,7 @@ export class Tropy extends EventEmitter {
       }
 
       if (id === 'account.unlinked' && confirm) {
-        await this.showPreferencesWindow()
-        this.dispatch(act.prefs.update({ pane: 'account' }), this.wm.first('prefs'))
+        await this.showPreferencesWindow({ pane: 'account' })
       }
     })
 
