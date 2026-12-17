@@ -76,13 +76,6 @@ fieldset {
   }
 }
 
-.form-link-container {
-  position: absolute;
-  top: 0;
-  right: 0;
-  text-box: trim-both ex alphabetic;
-}
-
 .form-link {
   font-size: to-rem(14);
   display: inline-block;
@@ -306,20 +299,4 @@ fieldset {
   position: absolute;
   clip-path: rect(0 0 0 0);
   pointer-events: none;
-}
-
-.password {
-  position: relative;
-
-  .btn-icon {
-    position: absolute;
-    right: 0;
-    top: 0;
-    z-index: 4;
-    display: flex;
-    align-items: center;
-    height: 100%;
-    padding-inline: $padding-lg-horizontal;
-    border: 1px solid transparent;
-  }
 }

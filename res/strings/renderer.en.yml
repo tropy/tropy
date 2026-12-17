@@ -51,9 +51,6 @@ en:
           one {1 Note}
           other {# Notes}}
       create: Add Note
-  password:
-    hide: Hide password
-    reveal: Reveal password
   print:
     item: Item
     photo: Photo
@@ -861,7 +858,6 @@ en:
   error:
     account:
       link:
-        invalid: Invalid username or password.
         code: Code invalid or expired. Check the code or start again.
         unknown: Something went wrong. Please try again.
       network: Could not reach the Tropy server.
