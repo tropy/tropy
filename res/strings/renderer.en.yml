@@ -334,15 +334,22 @@ en:
       homepage: More
     account:
       label: Account
-      description: Sign in to your account
+      description: Link Tropy to your account
       username: Username
       email: Email
-      password: Password
-      forgot: Forgot your password?
       register.1: Don't have an account?
       register.2: Sign up
-      link: Sign in
-      unlink: Sign out
+      link: Link Account
+      pending:
+        title: Continue in your browser
+        description: >-
+          Approve the link on the Tropy website.
+          If Tropy does not open by itself, enter the code shown there.
+      code: Code
+      connect: Connect
+      retry-browser: Open browser again
+      cancel: Cancel
+      unlink: Unlink
       retry: Retry
       usage:
         label: Usage
@@ -544,7 +551,7 @@ en:
         unlink:
           message: Unlink Tropy account?
           detail: >-
-            You will need to enter your credentials again
+            You will need to link this device again
             to use server-side features.
           buttons:
             - Cancel

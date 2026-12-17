@@ -1,11 +1,11 @@
 @use "../../abstracts/config" as *;
 
 //
-// Account login
+// Account link
 // --------------------------------------------------
 
 .account {
-  .login {
+  .link {
     font-size: to-rem(16);
     max-width: 320px;
     margin: auto;
