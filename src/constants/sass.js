@@ -183,6 +183,42 @@ const ESPER = {
       x: 7,
       y: 7
     },
+    close: {
+      default: 'crosshairs-close',
+      active: 'crosshairs-close',
+      x: 7,
+      y: 7
+    },
+    add: {
+      default: 'crosshairs-plus',
+      active: 'crosshairs-plus',
+      x: 7,
+      y: 7
+    },
+    'ew-resize': {
+      default: 'ew-resize',
+      active: 'ew-resize',
+      x: 10,
+      y: 10
+    },
+    'ns-resize': {
+      default: 'ns-resize',
+      active: 'ns-resize',
+      x: 10,
+      y: 10
+    },
+    'nesw-resize': {
+      default: 'nesw-resize',
+      active: 'nesw-resize',
+      x: 10,
+      y: 10
+    },
+    'nwse-resize': {
+      default: 'nwse-resize',
+      active: 'nwse-resize',
+      x: 10,
+      y: 10
+    },
     vertex: {
       default: 'arrow-white',
       active: 'arrow-white',

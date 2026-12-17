@@ -805,7 +805,7 @@ export default class Esper extends EventEmitter {
 
     if (photo.preview.draft != null)
       return photo.setCursor(
-        this.isDraftClosing(event.data) ? 'vertex' : undefined)
+        this.isDraftClosing(event.data) ? 'close' : undefined)
 
     let handle = (drag != null) ? drag.handle : this.getHandleAt(event)
 
@@ -816,7 +816,7 @@ export default class Esper extends EventEmitter {
 
     // Subtle: the mode may change during a drag, the handle does not.
     if (handle != null && !Array.isArray(handle))
-      photo.setCursor('vertex')
+      photo.setCursor(handle.edge != null ? 'add' : 'vertex')
     else
       photo.setCursor(getHandleCursor(
         handle,
