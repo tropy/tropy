@@ -1,6 +1,21 @@
-import { contains, round, Seeded } from '#tropy/common/math.js'
+import { contains, rectangle, round, Seeded } from '#tropy/common/math.js'
 
 describe('math', () => {
+  describe('rectangle', () => {
+    it('returns a closed polygon', () => {
+      expect(rectangle({ x: 10, y: 20, width: 30, height: 40 })).to.eql([
+        [10, 20], [40, 20], [40, 60], [10, 60], [10, 20]
+      ])
+    })
+
+    it('defaults to zero', () => {
+      expect(rectangle({ width: 3 })).to.eql([
+        [0, 0], [3, 0], [3, 0], [0, 0], [0, 0]
+      ])
+      expect(rectangle().flat()).to.eql(Array(10).fill(0))
+    })
+  })
+
   describe('contains', () => {
     const rect = { left: 10, top: 10, right: 90, bottom: 90 }
 

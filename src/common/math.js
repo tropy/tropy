@@ -30,6 +30,17 @@ export function rounded (src) {
   return res
 }
 
+// Closed polygon (first vertex repeated) for the given rectangle.
+export function rectangle ({ x = 0, y = 0, width = 0, height = 0 } = {}) {
+  return [
+    [x, y],
+    [x + width, y],
+    [x + width, y + height],
+    [x, y + height],
+    [x, y]
+  ]
+}
+
 export function rotate (deg, by) {
   return (360 + ((deg + by) % 360)) % 360
 }

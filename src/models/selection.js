@@ -1,6 +1,6 @@
 import { empty, json, pick, stringify } from '../common/util.js'
 import { props } from '../common/export.js'
-import { close, open, rectangle, round } from '../common/geometry.js'
+import { rectangle } from '../common/math.js'
 import { into, select } from '../common/query.js'
 import sql, { IN } from '../common/sql.js'
 import image from './image.js'
@@ -63,7 +63,7 @@ async function load (db, ids) {
         data.negative = !!negative
 
         data.polygon = (polygon != null) ?
-          open(json(polygon)) :
+          json(polygon) :
           rectangle(data)
 
         if (id in selections)
@@ -106,8 +106,8 @@ async function load (db, ids) {
   return selections
 }
 
-const ring = (polygon) =>
-  stringify(close(round(polygon)))
+const serialize = (polygon) =>
+  stringify(polygon.map(([x, y]) => [Math.round(x), Math.round(y)]))
 
 
 export default {
@@ -133,7 +133,7 @@ export default {
       id,
       photo_id: photo,
       position,
-      polygon: ring(polygon ?? rectangle({ x, y, ...image }))
+      polygon: serialize(polygon ?? rectangle({ x, y, ...image }))
     }))
 
     if (!empty(data)) {
