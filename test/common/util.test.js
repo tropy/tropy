@@ -454,6 +454,28 @@ describe('util', () => {
     })
   })
 
+  describe('dedupe', () => {
+    it('shares the running call', async () => {
+      let fn = mock.fn(async () => 42)
+      let deduped = util.dedupe(fn)
+
+      expect(await Promise.all([deduped(), deduped()])).to.eql([42, 42])
+      expect(fn.mock.callCount()).to.equal(1)
+
+      await deduped()
+      expect(fn.mock.callCount()).to.equal(2)
+    })
+
+    it('calls again after a failure', async () => {
+      let fn = mock.fn(() => { throw new Error('boom') })
+      let deduped = util.dedupe(fn)
+
+      await assert.rejects(deduped(), { message: 'boom' })
+      await assert.rejects(deduped(), { message: 'boom' })
+      expect(fn.mock.callCount()).to.equal(2)
+    })
+  })
+
   describe('debounce', () => {
     beforeEach(() => {
       mock.timers.enable({ apis: ['setTimeout', 'Date'] })

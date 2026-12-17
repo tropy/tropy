@@ -10,6 +10,7 @@ import { debug, info, warn } from '../common/log.js'
 import { osName } from '../common/os.js'
 import { authUrl, qualified, version } from '../common/release.js'
 import { TokenSet } from '../common/token-set.js'
+import { dedupe } from '../common/util.js'
 import { ipcServiceHandler } from './ipc.js'
 
 
@@ -274,7 +275,7 @@ export class AccountService extends EventEmitter {
     }
   }
 
-  async refresh () {
+  refresh = dedupe(async () => {
     let account = this.app.safe?.account
 
     if (!account?.token) {
@@ -306,10 +307,10 @@ export class AccountService extends EventEmitter {
 
     this.tokenSet = new TokenSet(await res.json())
     this.emit('refresh')
-  }
+  })
 
-  async getAccessToken () {
-    if (!this.tokenSet?.fresh)
+  async getAccessToken (force = false) {
+    if (force || !this.tokenSet?.fresh)
       await this.refresh()
 
     return this.tokenSet.toJSON()

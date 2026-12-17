@@ -173,6 +173,31 @@ describe('AccountService', () => {
     })
   })
 
+  describe('getAccessToken', () => {
+    beforeEach(() => {
+      app.safe.account = { token: 'b4dc0de' }
+      fetch.mock.mockImplementation(withResponse(200, tokens))
+    })
+
+    it('refreshes when forced', async () => {
+      await account.getAccessToken()
+      await account.getAccessToken()
+      expect(fetch.mock.callCount()).to.equal(1)
+
+      await account.getAccessToken(true)
+      expect(fetch.mock.callCount()).to.equal(2)
+    })
+
+    it('refreshes once for concurrent calls', async () => {
+      await Promise.all([
+        account.getAccessToken(true),
+        account.getAccessToken(true)
+      ])
+
+      expect(fetch.mock.callCount()).to.equal(1)
+    })
+  })
+
   describe('unlink', () => {
     it('posts to /revoke and clears the stored account', async () => {
       app.safe.account = { token: 't-1', username: 'ariadne' }

@@ -587,6 +587,17 @@ export function cache (size) {
   }
 }
 
+export function dedupe (fn) {
+  let running
+
+  return function deduped (...args) {
+    running ??= Promise.try(() => fn.apply(this, args))
+      .finally(() => { running = undefined })
+
+    return running
+  }
+}
+
 export function debounce (fn, ms) {
   let id, args, ctx
 

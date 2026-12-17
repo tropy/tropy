@@ -25,7 +25,7 @@ export async function getAccessToken (forceRefresh = false) {
   assert(isLinked(), 'no linked account')
 
   if (forceRefresh || !tokenSet?.fresh) {
-    let { payload } = await ipcRenderer.invoke('account', 'getAccessToken')
+    let { payload } = await ipcRenderer.invoke('account', 'getAccessToken', forceRefresh)
     tokenSet = new TokenSet(payload)
   }
 
