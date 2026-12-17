@@ -117,6 +117,8 @@ export default {
     photo,
     x,
     y,
+    width,
+    height,
     polygon,
     position,
     data,
@@ -131,7 +133,7 @@ export default {
       id,
       photo_id: photo,
       position,
-      polygon: serialize(polygon ?? rectangle({ x, y, ...image }))
+      polygon: serialize(polygon ?? rectangle({ x, y, width, height }))
     }))
 
     if (!empty(data)) {
@@ -147,8 +149,8 @@ export default {
     await image.copy(db, { source, target: id })
 
     await db.run(`
-      INSERT INTO selections (id, photo_id, position, x, y, polygon)
-        SELECT ?, ?, position, x, y, polygon
+      INSERT INTO selections (id, photo_id, position, polygon)
+        SELECT ?, ?, position, polygon
           FROM selections
           WHERE id = ?`, id, photo, source)
 

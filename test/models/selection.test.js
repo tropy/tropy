@@ -32,6 +32,50 @@ describe('models/selection', () => {
     })
   })
 
+  describe('create', () => {
+    it('derives the bounding box from the polygon', async () => {
+      let s = await selection.create(db, {
+        template: TEMPLATE, photo: parent.id, polygon: TRIANGLE
+      })
+
+      expect(s.polygon).to.eql(TRIANGLE)
+      expect(bbox(s)).to.eql({ x: 10, y: 20, width: 30, height: 30 })
+    })
+
+    it('derives the polygon from a rectangle', async () => {
+      let s = await selection.create(db, {
+        template: TEMPLATE, photo: parent.id, x: 1, y: 2, width: 3, height: 4
+      })
+
+      expect(s.polygon).to.eql([[1, 2], [4, 2], [4, 6], [1, 6], [1, 2]])
+      expect(bbox(s)).to.eql({ x: 1, y: 2, width: 3, height: 4 })
+    })
+
+    it('defaults to zero', async () => {
+      let s = await selection.create(db, {
+        template: TEMPLATE, photo: parent.id
+      })
+
+      expect(s.polygon.flat()).to.eql(Array(10).fill(0))
+      expect(bbox(s)).to.eql({ x: 0, y: 0, width: 0, height: 0 })
+    })
+  })
+
+  describe('copy', () => {
+    it('keeps the polygon', async () => {
+      let { id } = await selection.create(db, {
+        template: TEMPLATE, photo: parent.id, polygon: TRIANGLE
+      })
+
+      let copy = await selection.copy(db, { source: id, target: parent.id })
+
+      expect(copy.selection.id).not.to.equal(id)
+      expect(copy.selection.polygon).to.eql(TRIANGLE)
+      expect(bbox(copy.selection))
+        .to.eql({ x: 10, y: 20, width: 30, height: 30 })
+    })
+  })
+
   describe('triggers', () => {
     // Tropy 1.17 and older know only about the rectangle.
     const legacy = async ({ x, y, width, height }) => {
