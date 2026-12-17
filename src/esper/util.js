@@ -81,7 +81,7 @@ export function setScaleMode (texture, zoom) {
 }
 
 const svg = (name) =>
-  [`${name}@1x.svg`, `${name}@2x.svg`]
+  `${name}.svg`
 
 export function addCursorStyle (styles, name, cursor = CURSOR[name]) {
   if (cursor == null) return
