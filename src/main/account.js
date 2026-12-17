@@ -287,6 +287,9 @@ export class AccountService extends EventEmitter {
       refresh_token: account.token
     })
 
+    if (this.app.safe?.account?.token !== account.token)
+      throw new AccountError('token', 'error.account.profile.token')
+
     if (res.status === 400) {
       let { error: code } = await res.json()
 
@@ -305,7 +308,22 @@ export class AccountService extends EventEmitter {
         (res.status >= 500 || res.status === 429) ? 'warning' : 'error')
     }
 
-    this.tokenSet = new TokenSet(await res.json())
+    let json = await res.json()
+    let tokenSet = new TokenSet(json)
+
+    // Update refresh token if the server sent one
+    if (json.refresh_token && json.refresh_token !== account.token) {
+      this.app.safe = {
+        ...this.app.safe,
+        account: {
+          ...account,
+          token: json.refresh_token
+        }
+      }
+      this.emit('change')
+    }
+
+    this.tokenSet = tokenSet
     this.emit('refresh')
   })
 

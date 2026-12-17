@@ -198,6 +198,46 @@ describe('AccountService', () => {
     })
   })
 
+  describe('refresh', () => {
+    beforeEach(() => {
+      app.safe.account = { token: 't-1' }
+    })
+
+    it('saves a rotated refresh token', async () => {
+      let listener = mock.fn()
+      account.on('change', listener)
+      fetch.mock.mockImplementation(withResponse(200, { ...tokens, refresh_token: 't-2' }))
+
+      await account.refresh()
+
+      expect(app.safe.account).to.have.property('token', 't-2')
+      expect(listener.mock.callCount()).to.equal(1)
+    })
+
+    it('keeps the refresh token when not rotated', async () => {
+      let listener = mock.fn()
+      account.on('change', listener)
+      fetch.mock.mockImplementation(withResponse(200, { ...tokens, refresh_token: undefined }))
+
+      await account.refresh()
+
+      expect(app.safe.account).to.have.property('token', 't-1')
+      expect(listener.mock.callCount()).to.equal(0)
+    })
+
+    it('ignores responses for a link that is gone', async () => {
+      let response = Promise.withResolvers()
+      fetch.mock.mockImplementation(() => response.promise)
+
+      let refresh = account.refresh()
+      app.safe.account = { token: 't-2' }
+      response.resolve(await withResponse(400, { error: 'invalid_grant' })())
+
+      await assert.rejects(refresh, { code: 'token' })
+      expect(app.safe.account).to.have.property('token', 't-2')
+    })
+  })
+
   describe('unlink', () => {
     it('posts to /revoke and clears the stored account', async () => {
       app.safe.account = { token: 't-1', username: 'ariadne' }
