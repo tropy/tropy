@@ -9,6 +9,9 @@ describe('ProtocolHandler', () => {
     win = {}
 
     app = {
+      account: {
+        redeem: mock.fn(async () => true)
+      },
       dispatch: mock.fn(),
       showAboutWindow: mock.fn(),
       showPreferencesWindow: mock.fn(),
@@ -173,5 +176,41 @@ describe('ProtocolHandler', () => {
     }
 
     expect(app.pm.openByUrlId.mock.callCount()).to.equal(0)
+  })
+
+  describe('account links', () => {
+    let url = 'tropy://account/link?code=A1B2C-3D4E5'
+
+    it('redeems codes from links the user opened', async () => {
+      await proto.handleRequest(url)
+
+      expect(app.account.redeem.mock.calls[0].arguments).to.eql(['A1B2C-3D4E5'])
+      expect(app.showPreferencesWindow.mock.calls[0].arguments)
+        .to.eql([{ pane: 'account' }])
+    })
+
+    it('stays in the background without a link request', async () => {
+      app.account.redeem.mock.mockImplementation(async () => false)
+      await proto.handleRequest(url)
+
+      expect(app.showPreferencesWindow.mock.callCount()).to.equal(0)
+    })
+
+    it('is hidden from the API', async () => {
+      let err = await proto.handle(url).catch(e => e)
+
+      expect(err).to.have.property('status', 404)
+      expect(app.account.redeem.mock.callCount()).to.equal(0)
+      expect(proto.routes.map(route => route.url))
+        .not.to.include('tropy://account/link')
+    })
+
+    it('rejects malformed codes', async () => {
+      let err = await proto.handle('tropy://account/link?code=nope', { hidden: true })
+        .catch(e => e)
+
+      expect(err).to.have.property('status', 400)
+      expect(app.account.redeem.mock.callCount()).to.equal(0)
+    })
   })
 })

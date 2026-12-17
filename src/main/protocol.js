@@ -155,7 +155,25 @@ const ROUTES = Object.freeze([
     operationId: 'tropy.about',
     summary: 'Show the about window'
   }, (app) =>
-    app.showAboutWindow())
+    app.showAboutWindow()),
+
+  {
+    operationId: 'tropy.account.link',
+    url: 'tropy://account/link',
+    summary: 'Link this device with a code from the Tropy account website',
+    pattern: new URLPattern({ hostname: 'account', pathname: '/link' }),
+    params: object({}),
+    query: object({
+      code: { type: 'string', pattern: '^[0-9A-Fa-f]{5}-?[0-9A-Fa-f]{5}$' }
+    }, ['code']),
+    hide: true,
+    async handler (app, { code }) {
+      if (await app.account.redeem(code))
+        await app.showPreferencesWindow({ pane: 'account' })
+
+      return null
+    }
+  }
 ])
 
 export class ProtocolHandler {
@@ -163,9 +181,9 @@ export class ProtocolHandler {
     this.app = app
   }
 
-  // The tropy:// url route table, e.g. for documentation.
+  // The documented tropy:// url routes, e.g. for the API and MCP.
   get routes () {
-    return ROUTES
+    return ROUTES.filter(route => !route.hide)
   }
 
   start () {
@@ -186,8 +204,12 @@ export class ProtocolHandler {
 
   // Resolves with the result of the url's route.
   // With prompt, unknown projects can be picked in a file dialog.
-  // The agent defaults to the protocol (e.g. a link in another app).
-  async handle (url, { prompt = false, agent = 'tropy-url' } = {}) {
+  // Hidden routes match only with `hidden=true`.
+  async handle (url, {
+    prompt = false,
+    agent = 'tropy-url',
+    hidden = false
+  } = {}) {
     try {
       url = new URL(url)
     } catch {
@@ -203,6 +225,9 @@ export class ProtocolHandler {
     }
 
     for (let route of ROUTES) {
+      if (route.hide && !hidden)
+        continue
+
       let match = route.pattern.exec(input)
 
       if (match) {
@@ -241,7 +266,7 @@ export class ProtocolHandler {
     info({ url }, 'opening url')
 
     try {
-      return await this.handle(url, { prompt: true, agent })
+      return await this.handle(url, { prompt: true, agent, hidden: true })
     } catch (err) {
       warn({ err, url }, 'failed to open url')
     }
