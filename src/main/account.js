@@ -1,17 +1,48 @@
+import { createHash, randomBytes } from 'node:crypto'
 import { EventEmitter } from 'node:events'
-import { hostname } from 'node:os'
+import { platform } from 'node:process'
 import { URL } from 'node:url'
+import { shell } from 'electron'
 import { createRemoteJWKSet } from 'jose/jwks/remote'
 import { jwtVerify } from 'jose/jwt/verify'
 import { AccountError } from '../common/error.js'
 import { debug, info, warn } from '../common/log.js'
-import { authUrl } from '../common/release.js'
+import { osName } from '../common/os.js'
+import { authUrl, qualified, version } from '../common/release.js'
 import { TokenSet } from '../common/token-set.js'
 import { ipcServiceHandler } from './ipc.js'
 
 
+export class LinkRequest {
+  #ctrl = new AbortController()
+
+  verifier = randomBytes(32).toString('base64url')
+  error = null
+
+  constructor (timeout = 10 * 60_000) {
+    this.signal = AbortSignal.any([
+      this.#ctrl.signal,
+      AbortSignal.timeout(timeout)
+    ])
+  }
+
+  get challenge () {
+    return createHash('sha256').update(this.verifier).digest('base64url')
+  }
+
+  cancel () {
+    this.#ctrl.abort()
+  }
+
+  toJSON () {
+    return { error: this.error }
+  }
+}
+
 export class AccountService extends EventEmitter {
   #removeIpcHandler
+  #linkRequest = null
+
   clientId = 'tropy'
 
   constructor (app, baseUrl = authUrl) {
@@ -26,7 +57,11 @@ export class AccountService extends EventEmitter {
       ipcServiceHandler('account', (_, cmd, ...args) => {
         switch (cmd) {
           case 'link':
-            return this.link(...args)
+            return this.link().then(request => request.toJSON())
+          case 'link.cancel':
+            return this.#linkRequest?.cancel()
+          case 'link.redeem':
+            return this.redeem(...args)
           case 'unlink':
             return this.unlink(...args)
           case 'getAccessToken':
@@ -105,53 +140,114 @@ export class AccountService extends EventEmitter {
     return {
       lastRefresh: this.tokenSet?.timestamp,
       linked: account?.token != null,
+      request: this.#linkRequest?.toJSON() ?? null,
       url: this.baseUrl
     }
   }
 
-  async link ({ username, password }) {
-    try {
-      debug({ module: 'account', username }, 'linking')
+  // Opens the consent page in the browser.
+  // The code comes back by tropy:// link or typed in (redeem).
+  async link () {
+    this.#linkRequest?.cancel()
+    let request = this.#linkRequest = new LinkRequest()
 
-      let res = await this.post('/link', {
-        username,
-        password,
-        device_id: this.app.state.uuid,
-        device_name: hostname(),
+    request.signal.addEventListener('abort', () => {
+      if (this.#linkRequest === request) {
+        this.#linkRequest = null
+        this.emit('change')
+      }
+    }, { once: true })
+
+    this.emit('change')
+
+    let url = this.url('/link/authorize')
+
+    url.search = new URLSearchParams({
+      response_type: 'code',
+      client_id: this.clientId,
+      code_challenge: request.challenge,
+      code_challenge_method: 'S256',
+      device_id: this.app.state.uuid,
+      device_name: `${qualified.product} on ${osName}`,
+      platform,
+      version
+    })
+
+    info({ module: 'account' }, 'opening link request')
+    await shell.openExternal(url.href)
+
+    return request
+  }
+
+  // Redeems a code for the current link request.
+  // Resolves with false without one: tropy:// links are ignored then.
+  async redeem (code) {
+    let request = this.#linkRequest
+
+    if (request == null)
+      return false
+
+    request.error = null
+
+    try {
+      let res = await this.post('/token', {
+        grant_type: 'authorization_code',
+        code,
+        code_verifier: request.verifier,
         client_id: this.clientId
       })
 
-      if (res.status === 401) {
-        throw new AccountError('credentials')
-      }
-
       if (!res.ok) {
-        throw new AccountError(res.status, res.statusText)
+        let { error } = await res.json().catch(() => ({}))
+
+        throw (error === 'invalid_grant')
+          ? new AccountError('code', 'error.account.link.code')
+          : new AccountError(
+            res.status,
+            'error.account.link.unknown',
+            (res.status >= 500 || res.status === 429) ? 'warning' : 'error')
       }
 
-      let token = (await res.json()).refresh_token
+      let json = await res.json()
+      let tokenSet = new TokenSet(json)
 
-      if (!token) {
-        throw new AccountError('token')
-      }
+      if (!json.refresh_token)
+        throw new AccountError('token', 'error.account.link.unknown')
 
       this.app.safe = {
         ...this.app.safe,
         account: {
-          token
+          token: json.refresh_token
         }
       }
 
+      this.tokenSet = tokenSet
       info({ module: 'account' }, 'linked')
-      return this.status
+
+      if (this.#linkRequest)
+        this.#linkRequest.cancel()
+      else
+        this.emit('change')
+
+      return true
 
     } catch (err) {
-      warn({ module: 'account', err }, 'failed to link')
-      delete this.app.safe?.account
-      delete this.tokenSet
-      throw err
-    } finally {
-      this.emit('change')
+      warn({ module: 'account', err }, 'failed to redeem link code')
+
+      let error = (err instanceof AccountError)
+        ? err
+        : new AccountError(
+          'unknown',
+          'error.account.link.unknown',
+          'error',
+          {cause: err})
+
+      if (!request.signal.aborted) {
+        request.error = error.message
+        this.emit('change')
+      }
+
+      throw error
     }
   }
 

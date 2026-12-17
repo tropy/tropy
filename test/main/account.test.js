@@ -1,10 +1,22 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { once } from 'node:events'
+import { hostname } from 'node:os'
 import { mock } from 'node:test'
-import { AccountService } from '#tropy/main/account.js'
+import { shell } from 'electron'
+import { AccountService, LinkRequest } from '#tropy/main/account.js'
 
 describe('AccountService', () => {
   let app
   let account
+
+  let tokens = {
+    token_type: 'Bearer',
+    expires_in: 3600,
+    access_token: 'access',
+    id_token: 'id',
+    refresh_token: 'b4dc0de'
+  }
 
   let withResponse = (status = 200, body = {}) =>
     async () => new Response(JSON.stringify(body), {
@@ -44,62 +56,125 @@ describe('AccountService', () => {
   })
 
   describe('link', () => {
-    it('stores the token on success', async () => {
+    let openExternal
+
+    let params = () =>
+      new URL(openExternal.mock.calls.at(-1).arguments[0]).searchParams
+
+    beforeEach(() => {
+      openExternal = mock.method(shell, 'openExternal', async () => {})
+    })
+
+    afterEach(() => {
+      openExternal.mock.restore()
+    })
+
+    it('opens the consent page in the browser', async () => {
+      await account.link()
+
+      expect(openExternal.mock.callCount()).to.equal(1)
+      expect(Object.fromEntries(params())).to.include({
+        response_type: 'code',
+        client_id: 'tropy',
+        code_challenge_method: 'S256',
+        device_id: 'device',
+        platform: process.platform
+      })
+      expect(params().get('device_name')).not.to.include(hostname())
+      expect(account.status.request).to.eql({ error: null })
+    })
+
+    it('sends the verifier of the challenge', async () => {
+      await account.link()
+      let challenge = params().get('code_challenge')
+
+      fetch.mock.mockImplementation(withResponse(200, tokens))
+      await account.redeem('A1B2C-3D4E5')
+
+      let body = JSON.parse(fetch.mock.calls[0].arguments[1].body)
+
+      expect(body).to.include({
+        grant_type: 'authorization_code',
+        code: 'A1B2C-3D4E5',
+        client_id: 'tropy'
+      })
+      expect(createHash('sha256').update(body.code_verifier).digest('base64url'))
+        .to.equal(challenge)
+    })
+
+    it('uses a fresh challenge for each attempt', async () => {
+      await account.link()
+      let first = params().get('code_challenge')
+      await account.link()
+
+      expect(params().get('code_challenge')).not.to.equal(first)
+    })
+
+    it('ignores codes without a link request', async () => {
+      expect(await account.redeem('A1B2C-3D4E5')).to.be.false
+      expect(fetch.mock.callCount()).to.equal(0)
+    })
+
+    it('stores the token and ends the request on success', async () => {
+      await account.link()
+      fetch.mock.mockImplementation(withResponse(200, tokens))
+
+      expect(await account.redeem('A1B2C-3D4E5')).to.be.true
+      expect(app.safe.account).to.have.property('token', 'b4dc0de')
+      expect(account.status).to.include({ linked: true, request: null })
+    })
+
+    it('keeps the request when a code is rejected', async () => {
+      await account.link()
+      fetch.mock.mockImplementation(withResponse(400, { error: 'invalid_grant' }))
+
+      await assert.rejects(account.redeem('A1B2C-3D4E5'), { code: 'code' })
+
+      expect(app.safe.account).to.be.undefined
+      expect(account.status.request)
+        .to.eql({ error: 'error.account.link.code' })
+    })
+
+    it('does not store incomplete tokens', async () => {
+      await account.link()
       fetch.mock.mockImplementation(withResponse(200, { refresh_token: 'b4dc0de' }))
 
-      await account.link({ username: 'ariadne', password: 'password' })
-
-      expect(account.status).to.have.property('linked', true)
-      expect(app.safe.account).to.have.property('token', 'b4dc0de')
-    })
-
-    it('throws code: credentials', async () => {
-      fetch.mock.mockImplementation(withResponse(401, { error: 'errno' }))
-
-      await assert.rejects(
-        account.link({ username: 'ariadne', password: 'wrong' }),
-        { message: 'credentials' }
-      )
+      await assert.rejects(account.redeem('A1B2C-3D4E5'), {
+        message: 'error.account.link.unknown'
+      })
       expect(app.safe.account).to.be.undefined
     })
 
-    it('rethrows when fetch throws', async () => {
-      fetch.mock.mockImplementation(async () => { throw new Error })
+    it('ends a newer request when an older code succeeds', async () => {
+      fetch.mock.mockImplementation(withResponse(200, tokens))
+      await account.link()
+      let redeem = account.redeem('A1B2C-3D4E5')
+      await account.link()
 
-      await assert.rejects(
-        account.link({ username: 'ariadne', password: 'pw' })
-      )
-      expect(app.safe.account).to.be.undefined
+      expect(await redeem).to.be.true
+      expect(account.status).to.include({ linked: true, request: null })
     })
 
-    it('throws code: token when response lacks refresh_token', async () => {
-      fetch.mock.mockImplementation(withResponse(200))
-
-      await assert.rejects(
-        account.link({ username: 'ariadne', password: 'pw' }),
-        { message: 'token' }
-      )
-      expect(app.safe.account).to.be.undefined
-    })
-
-    it('emits change on success and failure', async () => {
+    it('ends the request when cancelled', async () => {
       let listener = mock.fn()
+      let request = await account.link()
+
       account.on('change', listener)
+      request.cancel()
 
-      fetch.mock.mockImplementation(withResponse(200, {
-        refresh_token: 'abc'
-      }))
-      await account.link({ username: 'ariadne', password: 'pw' })
+      expect(account.status.request).to.be.null
+      expect(listener.mock.callCount()).to.equal(1)
+      expect(await account.redeem('A1B2C-3D4E5')).to.be.false
+    })
 
-      fetch.mock.mockImplementation(withResponse(401))
-      await account.link({ username: 'ariadne', password: 'wrong' }).catch(() => {})
-
-      expect(listener.mock.callCount()).to.equal(2)
+    it('settles link requests on timeout', async () => {
+      let request = new LinkRequest(10)
+      await once(request.signal, 'abort')
     })
   })
 
   describe('unlink', () => {
-    it('posts to /unlink and clears the stored account', async () => {
+    it('posts to /revoke and clears the stored account', async () => {
       app.safe.account = { token: 't-1', username: 'ariadne' }
       fetch.mock.mockImplementation(withResponse(200))
 

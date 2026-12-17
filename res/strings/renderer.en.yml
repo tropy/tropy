@@ -855,6 +855,7 @@ en:
     account:
       link:
         invalid: Invalid username or password.
+        code: Code invalid or expired. Check the code or start again.
         unknown: Something went wrong. Please try again.
       network: Could not reach the Tropy server.
       offline: Tropy is offline.

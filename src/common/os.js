@@ -9,7 +9,9 @@ export const darwin = platform === 'darwin'
 export const linux = platform === 'linux'
 export const win32 = platform === 'win32'
 
-export const system = `${os.type()} ${os.release()} (${arch})`
+export const osName = darwin ? 'macOS' : win32 ? 'Windows' : 'Linux'
+export const system =
+  `${osName} ${process.getSystemVersion?.() ?? os.release()} (${arch})`
 
 export const mkdtmp = (name = 'tropy') =>
   mkdtemp(join(os.tmpdir(), name))
