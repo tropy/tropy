@@ -119,6 +119,7 @@ export class Tropy extends EventEmitter {
     this.plugins.stop()
     this.pm.stop()
     this.proto.stop()
+    this.account.stop()
     this.persist()
     await this.persist.flush()
   }

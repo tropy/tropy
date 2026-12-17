@@ -13,6 +13,8 @@ import { TokenSet } from '../common/token-set.js'
 import { dedupe } from '../common/util.js'
 import { ipcServiceHandler } from './ipc.js'
 
+const MIN = 60_000
+const HOUR = 3600_000
 
 export class LinkRequest {
   #ctrl = new AbortController()
@@ -20,7 +22,7 @@ export class LinkRequest {
   verifier = randomBytes(32).toString('base64url')
   error = null
 
-  constructor (timeout = 10 * 60_000) {
+  constructor (timeout = 10 * MIN) {
     this.signal = AbortSignal.any([
       this.#ctrl.signal,
       AbortSignal.timeout(timeout)
@@ -41,6 +43,7 @@ export class LinkRequest {
 }
 
 export class AccountService extends EventEmitter {
+  #refreshTimer
   #removeIpcHandler
   #linkRequest = null
 
@@ -73,10 +76,24 @@ export class AccountService extends EventEmitter {
             throw new Error(`unsupported account command "${cmd}"`)
         }
       })
+
+    this.refreshIfStale()
+    this.#refreshTimer = setInterval(() => {
+      this.refreshIfStale()
+    }, HOUR).unref()
   }
 
   stop () {
+    clearInterval(this.#refreshTimer)
     this.#removeIpcHandler?.()
+  }
+
+  refreshIfStale (maxAge = 24 * 3600) {
+    if (this.app.safe?.account?.token && !(this.tokenSet?.age < maxAge)) {
+      this.refresh().catch(err => {
+        debug({ module: 'account', err }, 'refresh (timer) failed')
+      })
+    }
   }
 
   url (pathname = '') {

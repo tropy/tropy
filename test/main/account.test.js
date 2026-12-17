@@ -5,6 +5,7 @@ import { hostname } from 'node:os'
 import { mock } from 'node:test'
 import { shell } from 'electron'
 import { AccountService, LinkRequest } from '#tropy/main/account.js'
+import { TokenSet } from '#tropy/common/token-set.js'
 
 describe('AccountService', () => {
   let app
@@ -235,6 +236,43 @@ describe('AccountService', () => {
 
       await assert.rejects(refresh, { code: 'token' })
       expect(app.safe.account).to.have.property('token', 't-2')
+    })
+  })
+
+  describe('start', () => {
+    beforeEach(() => {
+      fetch.mock.mockImplementation(withResponse(200, tokens))
+    })
+
+    afterEach(() => {
+      account.stop()
+    })
+
+    it('refreshes when linked', () => {
+      app.safe.account = { token: 't-1' }
+      account.start()
+      expect(fetch.mock.callCount()).to.equal(1)
+    })
+
+    it('does not refresh when unlinked', () => {
+      account.start()
+      expect(fetch.mock.callCount()).to.equal(0)
+    })
+
+  })
+
+  describe('refreshIfStale', () => {
+    it('refreshes only after maxAge', () => {
+      app.safe.account = { token: 't-1' }
+      account.tokenSet = new TokenSet(tokens)
+      fetch.mock.mockImplementation(withResponse(200, tokens))
+
+      account.refreshIfStale()
+      expect(fetch.mock.callCount()).to.equal(0)
+
+      account.tokenSet.timestamp -= 24 * 3600_000
+      account.refreshIfStale()
+      expect(fetch.mock.callCount()).to.equal(1)
     })
   })
 
