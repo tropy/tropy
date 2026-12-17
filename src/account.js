@@ -49,7 +49,8 @@ export async function request (pathname, options = {}, {
     }
   })
 
-  if (!forceRefresh && (res.status === 401 || res.status === 403)) {
+  // NB: refresh on 401 only; a 403 is a refusal a new token won't fix.
+  if (!forceRefresh && res.status === 401) {
     return request(pathname, options, {
       forceRefresh: true,
       throwHttpError
