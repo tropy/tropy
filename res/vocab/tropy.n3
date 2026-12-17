@@ -231,6 +231,7 @@ tropy:polygon a rdf:Property ;
 	rdfs:label "Polygon"@en ;
 	rdfs:isDefinedBy <https://tropy.org/v1/tropy#> ;
   rdfs:domain tropy:Selection ;
+	rdfs:range rdf:JSON ;
 	rdfs:comment "Outline of a selection in original image coordinates."@en .
 
 tropy:angle a rdf:Property ;

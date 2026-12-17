@@ -1,8 +1,7 @@
 import { builtins, ctx, props as properties } from '../common/export.js'
 import { xsd } from '../common/ns.js'
 import { version } from '../common/release.js'
-import { compact, blank, URI, get, pick, stringify } from '../common/util.js'
-import { rectangle } from '../common/math.js'
+import { compact, blank, URI, get, pick } from '../common/util.js'
 import { serialize } from '../editor/serialize.js'
 import { getListPath } from './lists.js'
 import { selectActiveItemIds } from '../slices/nav/selectors.js'
@@ -96,8 +95,6 @@ const exportSelection = (context, selection, state) => {
     ...pick(selection, properties.selection),
     ...pick(selection, properties.image)
   }
-
-  output.polygon = stringify(selection.polygon ?? rectangle(selection))
 
   addMetadata(context, output, state.metadata[selection.id], state.ontology, builtins.selection)
 

@@ -2,7 +2,7 @@ import gt from 'semver/functions/gt.js'
 import { ctx, builtins } from './export.js'
 import { expand } from './json.js'
 import { rdfs, tropy, xsd, dc, dcterms } from './ns.js'
-import { URI, any, array, json, morph, omit, get, decodeListPath } from './util.js'
+import { URI, any, array, morph, omit, get, decodeListPath } from './util.js'
 
 // Expand JSON-LD and ungroup item graph for backwards compatibility!
 export async function normalize (json) {
@@ -116,10 +116,23 @@ const getSelection = (data) => {
     type: get(data, ['@type', 0]),
     template: get(data, [tropy.template, 0, '@id']),
     transcriptions: flatten(data[tropy.transcription]).map(getTranscription),
-    polygon: json(polygon),
+    polygon: isPolygon(polygon) ? polygon : undefined,
     ...props
   }
 }
+
+// Closed polygon: a nested array of points, the first one repeated.
+// Anything else is ignored in favor of the selection's rectangle.
+const isPolygon = (value) =>
+  Array.isArray(value) &&
+  value.length >= 4 &&
+  value.every(isPoint) &&
+  value[0].every((n, i) => n === value.at(-1)[i])
+
+const isPoint = (value) =>
+  Array.isArray(value) &&
+  value.length === 2 &&
+  value.every(Number.isFinite)
 
 const getNote = (data) => ({
   language: get(data, [tropy.html, 0, '@language']),

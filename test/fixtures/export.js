@@ -128,7 +128,14 @@ const notes = {
 }
 
 const selections = {
-  21: { x: 10, y: 20, width: 30, height: 40, notes: [2] }
+  21: {
+    x: 10,
+    y: 20,
+    width: 30,
+    height: 40,
+    polygon: [[10, 20], [40, 20], [40, 60], [10, 60], [10, 20]],
+    notes: [2]
+  }
 }
 
 const ontology = {

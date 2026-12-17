@@ -80,13 +80,12 @@ describe('Export Selectors', () => {
         expect(item.photo).to.have.length(state.items[1].photos.length)
       })
 
-      it('includes selection polygons as closed rings', () => {
+      it('includes selection polygons as arrays', () => {
         let photo = state.photos[state.items[1].photos[0]]
-        let { x, y, width, height } = state.selections[photo.selections[0]]
+        let { polygon } = state.selections[photo.selections[0]]
 
-        expect(JSON.parse(item.photo[0].selection[0].polygon)).to.eql([
-          [x, y], [x + width, y], [x + width, y + height], [x, y + height], [x, y]
-        ])
+        expect(json['@context'].polygon).to.have.property('@type', '@json')
+        expect(item.photo[0].selection[0].polygon).to.eql(polygon)
       })
 
       it('includes metadata', () => {
