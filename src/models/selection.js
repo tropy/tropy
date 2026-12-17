@@ -62,9 +62,7 @@ async function load (db, ids) {
         data.mirror = !!mirror
         data.negative = !!negative
 
-        data.polygon = (polygon != null) ?
-          json(polygon) :
-          rectangle(data)
+        data.polygon = json(polygon)
 
         if (id in selections)
           Object.assign(selections[id], data)
