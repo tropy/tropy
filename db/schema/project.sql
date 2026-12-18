@@ -157,7 +157,12 @@ CREATE TABLE selections (
   y         NUMERIC  NOT NULL DEFAULT 0,
   position  INTEGER
 
-) WITHOUT ROWID;
+, polygon TEXT
+  CHECK (polygon IS NULL OR (
+    json_type(polygon) = 'array' AND
+    json_array_length(polygon) >= 4 AND
+    json_extract(polygon, '$[0]') IS json_extract(polygon, '$[#-1]')
+  ))) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS "taggings" (
   tag_id     INTEGER  NOT NULL REFERENCES tags ON DELETE CASCADE,
   id         INTEGER  NOT NULL REFERENCES subjects ON DELETE CASCADE,
@@ -202,6 +207,7 @@ INSERT INTO migrations VALUES(2403201717,'2026-11-06 22:36:41',0);
 INSERT INTO migrations VALUES(2412161647,'2026-11-06 22:36:41',0);
 INSERT INTO migrations VALUES(2611021200,'2026-11-06 22:36:41',0);
 INSERT INTO migrations VALUES(2611061900,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2611131200,'2026-12-18 12:45:25',0);
 CREATE TABLE transcriptions (
   transcription_id  INTEGER PRIMARY KEY,
   id                INTEGER NOT NULL REFERENCES images ON DELETE CASCADE,
@@ -375,6 +381,46 @@ CREATE TRIGGER metadata_values_ad_fts
   BEGIN
     INSERT INTO fts_metadata (fts_metadata, rowid, datatype, text)
       VALUES ('delete', OLD.value_id, OLD.datatype, OLD.text);
+  END;
+CREATE TRIGGER insert_selections_polygon
+  AFTER INSERT ON selections
+  BEGIN
+    UPDATE selections
+      SET polygon = coalesce(NEW.polygon, (
+            SELECT json_array(
+                json_array(NEW.x, NEW.y),
+                json_array(NEW.x + width, NEW.y),
+                json_array(NEW.x + width, NEW.y + height),
+                json_array(NEW.x, NEW.y + height),
+                json_array(NEW.x, NEW.y))
+              FROM images
+              WHERE id = NEW.id))
+      WHERE id = NEW.id;
+  END;
+CREATE TRIGGER update_selections_polygon
+  AFTER UPDATE OF polygon ON selections
+  WHEN NEW.polygon IS NOT NULL
+  BEGIN
+    SELECT RAISE(ABORT, 'invalid polygon')
+      FROM json_each(NEW.polygon)
+      WHERE type IS NOT 'array'
+        OR json_array_length(value) IS NOT 2
+        OR json_type(value, '$[0]') NOT IN ('integer', 'real')
+        OR json_type(value, '$[1]') NOT IN ('integer', 'real');
+
+    UPDATE selections
+      SET (x, y) = (
+        SELECT floor(min(value->>0)), floor(min(value->>1))
+          FROM json_each(NEW.polygon))
+      WHERE id = NEW.id;
+
+    UPDATE images
+      SET (width, height) = (
+        SELECT
+            ceil(max(value->>0)) - floor(min(value->>0)),
+            ceil(max(value->>1)) - floor(min(value->>1))
+          FROM json_each(NEW.polygon))
+      WHERE id = NEW.id;
   END;
 CREATE INDEX idx_photos_checksum ON photos (checksum);
 CREATE INDEX idx_metadata_value_id ON metadata (value_id);

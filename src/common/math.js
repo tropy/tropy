@@ -30,8 +30,38 @@ export function rounded (src) {
   return res
 }
 
+// Closed polygon (first vertex repeated) for the given rectangle.
+export function toPolygon ({ x = 0, y = 0, width = 0, height = 0 } = {}) {
+  return [
+    [x, y],
+    [x + width, y],
+    [x + width, y + height],
+    [x, y + height],
+    [x, y]
+  ]
+}
+
 export function rotate (deg, by) {
   return (360 + ((deg + by) % 360)) % 360
+}
+
+export function clamp ({ x, y, width, height }, bounds) {
+  if (x < 0) {
+    width += x
+    x = 0
+  }
+  if (y < 0) {
+    height += y
+    y = 0
+  }
+  if (x + width > bounds.width) {
+    width = bounds.width - x
+  }
+  if (y + height > bounds.height) {
+    height = bounds.height - y
+  }
+
+  return { x, y, width, height }
 }
 
 export function contains (rect, {

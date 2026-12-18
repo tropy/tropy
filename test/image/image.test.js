@@ -40,6 +40,14 @@ describe('Image', () => {
     it('assumes UTC for exif dates without offset', () => {
       expect(image.date).to.equal('2026-11-11T10:16:00Z')
     })
+
+    it('crops selections to the image', async () => {
+      let { info } = await (await image.resize(null, {
+        x: -10, y: 470, width: 100, height: 20
+      })).toBuffer({ resolveWithObject: true })
+
+      expect([info.width, info.height]).to.eql([90, 10])
+    })
   })
 
   describe('given an image and local timezone', () => {

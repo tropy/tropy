@@ -15,8 +15,8 @@ export const ctx = {
         '@container': '@list'
       },
 
-      ...ctx.photo
-      // ...ctx.selection
+      ...ctx.photo,
+      ...ctx.selection
     }
   },
 
@@ -42,6 +42,10 @@ export const ctx = {
       note: {
         '@id': tropy.note,
         '@container': '@list'
+      },
+      polygon: {
+        '@id': tropy.polygon,
+        '@type': '@json'
       }
     }
   }
@@ -80,6 +84,7 @@ export const props = {
   ],
 
   selection: [
+    'polygon',
     'template',
     'x',
     'y'
