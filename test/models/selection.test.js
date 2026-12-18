@@ -153,5 +153,32 @@ describe('models/selection', () => {
       expect(error).to.be.an('error')
       expect(error.message).to.match(/CHECK constraint failed/)
     })
+
+    it('reject polygons with invalid points', async () => {
+      let id = await legacy({ x: 5, y: 6, width: 70, height: 80 })
+
+      let error
+
+      try {
+        await db.run(
+          'UPDATE selections SET polygon = ? WHERE id = ?',
+          JSON.stringify([['a', 'b'], ['c', 'd'], ['e', 'f'], ['a', 'b']]),
+          id)
+      } catch (e) {
+        error = e
+      }
+
+      expect(error).to.be.an('error')
+      expect(error.message).to.match(/invalid polygon/)
+    })
+
+    it('cover fractional rectangles with whole pixels', async () => {
+      let id = await legacy({ x: 0.25, y: 0.5, width: 1.5, height: 1 })
+      let s = (await selection.load(db, [id]))[id]
+
+      expect(s.polygon).to.eql(
+        [[0.25, 0.5], [1.75, 0.5], [1.75, 1.5], [0.25, 1.5], [0.25, 0.5]])
+      expect(bbox(s)).to.eql({ x: 0, y: 0, width: 2, height: 2 })
+    })
   })
 })
