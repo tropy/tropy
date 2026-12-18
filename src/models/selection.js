@@ -104,10 +104,6 @@ async function load (db, ids) {
   return selections
 }
 
-const serialize = (polygon) =>
-  stringify(polygon.map(([x, y]) => [Math.round(x), Math.round(y)]))
-
-
 export default {
   load,
   loadIds,
@@ -133,7 +129,7 @@ export default {
       id,
       photo_id: photo,
       position,
-      polygon: serialize(polygon ?? rectangle({ x, y, width, height }))
+      polygon: stringify(polygon ?? rectangle({ x, y, width, height }))
     }))
 
     if (!empty(data)) {

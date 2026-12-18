@@ -4,7 +4,7 @@ import photo from '#tropy/models/photo.js'
 import selection from '#tropy/models/selection.js'
 import subject from '#tropy/models/subject.js'
 
-const TEMPLATE = 'https://tropy.org/v1/templates/photo'
+const template = 'https://tropy.org/v1/templates/photo'
 const TRIANGLE = [[10, 20], [40, 20], [25, 50], [10, 20]]
 
 describe('models/selection', () => {
@@ -17,9 +17,9 @@ describe('models/selection', () => {
   beforeEach(async () => {
     db = tpy.current.db
 
-    let { id } = await item.create(db, TEMPLATE)
+    let { id } = await item.create(db, template)
 
-    parent = await photo.create(db, { template: TEMPLATE }, {
+    parent = await photo.create(db, { template }, {
       item: id,
       data: {},
       image: {
@@ -35,16 +35,40 @@ describe('models/selection', () => {
   describe('create', () => {
     it('derives the bounding box from the polygon', async () => {
       let s = await selection.create(db, {
-        template: TEMPLATE, photo: parent.id, polygon: TRIANGLE
+        template, photo: parent.id, polygon: TRIANGLE
       })
 
       expect(s.polygon).to.eql(TRIANGLE)
       expect(bbox(s)).to.eql({ x: 10, y: 20, width: 30, height: 30 })
     })
 
+    it('keeps fractional polygons and rounds bounding box', async () => {
+      let polygon = [
+        [0.25, 0.25], [1.75, 0.25], [1.75, 1.75], [0.25, 1.75], [0.25, 0.25]
+      ]
+      let s = await selection.create(db, {
+        template, photo: parent.id, polygon
+      })
+
+      expect(s.polygon).to.eql(polygon)
+      expect(bbox(s)).to.eql({ x: 0, y: 0, width: 2, height: 2 })
+    })
+
+    it('covers negative fractions', async () => {
+      let polygon = [
+        [-0.5, -1.5], [2.5, -1.5], [2.5, 0.5], [-0.5, 0.5], [-0.5, -1.5]
+      ]
+      let s = await selection.create(db, {
+        template, photo: parent.id, polygon
+      })
+
+      expect(s.polygon).to.eql(polygon)
+      expect(bbox(s)).to.eql({ x: -1, y: -2, width: 4, height: 3 })
+    })
+
     it('derives the polygon from a rectangle', async () => {
       let s = await selection.create(db, {
-        template: TEMPLATE, photo: parent.id, x: 1, y: 2, width: 3, height: 4
+        template, photo: parent.id, x: 1, y: 2, width: 3, height: 4
       })
 
       expect(s.polygon).to.eql([[1, 2], [4, 2], [4, 6], [1, 6], [1, 2]])
@@ -53,7 +77,7 @@ describe('models/selection', () => {
 
     it('defaults to zero', async () => {
       let s = await selection.create(db, {
-        template: TEMPLATE, photo: parent.id
+        template, photo: parent.id
       })
 
       expect(s.polygon.flat()).to.eql(Array(10).fill(0))
@@ -64,7 +88,7 @@ describe('models/selection', () => {
   describe('copy', () => {
     it('keeps the polygon', async () => {
       let { id } = await selection.create(db, {
-        template: TEMPLATE, photo: parent.id, polygon: TRIANGLE
+        template, photo: parent.id, polygon: TRIANGLE
       })
 
       let copy = await selection.copy(db, { source: id, target: parent.id })
@@ -79,7 +103,7 @@ describe('models/selection', () => {
   describe('triggers', () => {
     // Tropy 1.17 and older know only about the rectangle.
     const legacy = async ({ x, y, width, height }) => {
-      let { id } = await subject.create(db, { template: TEMPLATE })
+      let { id } = await subject.create(db, { template })
 
       await db.run(
         'INSERT INTO images (id, width, height) VALUES (?, ?, ?)',
