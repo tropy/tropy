@@ -565,7 +565,7 @@ $option-no-matches-color: --scheme(var(--light-5), var(--dark-6));
 $option-separator-color:  --scheme(var(--light-2), var(--dark-1));
 
 // Account
-$account-link-lead-color: --scheme(var(--light-8), blue);
+$account-link-lead-color: --scheme(var(--light-8), var(--dark-8));
 $account-info-color:    --scheme(var(--primary),            tint(var(--primary), 14%));
 $account-info-bg:       --scheme(tint(var(--primary), 82%), alpha(var(--primary), 14%));
 $account-warning-color: --scheme(shade(var(--orange), 8%),  shade(var(--orange), 8%));
