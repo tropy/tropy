@@ -10,7 +10,7 @@ import ARGS from '../args.js'
 import { cmdOrCtrlKey } from '../keymap.js'
 
 import {
-  isClockwise, isHorizontal, contains, deg, rad
+  isClockwise, isHorizontal, clamp, contains, deg, rad
 } from '../common/math.js'
 import {
   debounce, delay, flipMap, mergeMap, restrict, throttle
@@ -29,7 +29,6 @@ import {
 import {
   addCursorStyle,
   center,
-  clamp,
   constrain,
   coords,
   equal,

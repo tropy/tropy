@@ -45,6 +45,25 @@ export function rotate (deg, by) {
   return (360 + ((deg + by) % 360)) % 360
 }
 
+export function clamp ({ x, y, width, height }, bounds) {
+  if (x < 0) {
+    width += x
+    x = 0
+  }
+  if (y < 0) {
+    height += y
+    y = 0
+  }
+  if (x + width > bounds.width) {
+    width = bounds.width - x
+  }
+  if (y + height > bounds.height) {
+    height = bounds.height - y
+  }
+
+  return { x, y, width, height }
+}
+
 export function contains (rect, {
   x,
   y,
