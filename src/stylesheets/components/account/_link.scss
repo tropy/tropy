@@ -5,13 +5,18 @@
 // --------------------------------------------------
 
 .account {
+  .scroll-container {
+    display: flex;
+    flex-direction: column;
+  }
+
   .link {
     font-size: to-rem(16);
     max-width: 320px;
     margin: auto;
 
     .tropy-icon {
-      margin: ($space-xxl - $space-lg) auto 20px;
+      margin: -$space-xl auto 20px;
     }
 
     h1 {
@@ -21,6 +26,16 @@
       text-box: trim-both ex alphabetic;
       letter-spacing: -0.005em;
       margin: 0 auto $space-xl;
+    }
+
+    .lead {
+      color: $account-link-lead-color;
+      line-height: 1.33;
+      text-align: center;
+      text-wrap: pretty;
+      text-box: trim-both ex alphabetic;
+      margin-top: 24px - $space-xl;
+      margin-bottom: $space-xl;
     }
 
     .form-group {
@@ -42,6 +57,14 @@
       text-align: center;
       color: #777; // TODO
       margin: ($space-lg - 5px) 0 0;
+
+      .btn {
+        cursor: pointer;
+
+        & + .btn {
+          margin-left: $space-md;
+        }
+      }
     }
   }
 }

@@ -58,7 +58,7 @@ export function AccountLink ({ ref }) {
       {account.request ? (
         <>
           <h1><FormattedMessage id="prefs.account.pending.title"/></h1>
-          <p className="form-description">
+          <p className="lead">
             <FormattedMessage id="prefs.account.pending.description"/>
           </p>
           <Form onSubmit={handleSubmit}>
@@ -96,19 +96,19 @@ export function AccountLink ({ ref }) {
             <Button
               isLink
               isDisabled={isPending}
-              text="prefs.account.retry-browser"
-              onClick={link}/>
-            {' · '}
+              text="prefs.account.cancel"
+              onClick={cancel}/>
             <Button
               isLink
               isDisabled={isPending}
-              text="prefs.account.cancel"
-              onClick={cancel}/>
+              text="prefs.account.retry-browser"
+              onClick={link}/>
           </p>
         </>
       ) : (
         <>
-          <h1><FormattedMessage id="prefs.account.description"/></h1>
+          <h1><FormattedMessage id="prefs.account.title"/></h1>
+          <p class="lead"><FormattedMessage id="prefs.account.description"/></p>
           <Button
             isPrimary
             isBlock
