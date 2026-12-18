@@ -178,36 +178,36 @@ CREATE TABLE migrations (
   number      INTEGER  NOT NULL PRIMARY KEY,
   created     NUMERIC  NOT NULL DEFAULT CURRENT_TIMESTAMP
 , compatibility INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
-INSERT INTO migrations VALUES(1603291819,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1604191233,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1610181540,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1707240933,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1708121306,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1710032150,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1710041250,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1710041315,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1801231006,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1801241335,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1803301510,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1810082056,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1811081017,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1902062123,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1904161246,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1906131635,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1910041503,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(1910311746,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2005271953,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2011121230,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2103121202,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2103171215,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2103301553,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2207140945,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2302021456,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2403201717,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2412161647,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2611021200,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2611061900,'2026-11-17 17:40:19',0);
-INSERT INTO migrations VALUES(2611131200,'2026-11-17 17:40:19',0);
+INSERT INTO migrations VALUES(1603291819,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1604191233,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1610181540,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1707240933,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1708121306,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1710032150,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1710041250,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1710041315,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1801231006,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1801241335,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1803301510,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1810082056,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1811081017,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1902062123,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1904161246,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1906131635,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1910041503,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(1910311746,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2005271953,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2011121230,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2103121202,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2103171215,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2103301553,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2207140945,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2302021456,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2403201717,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2412161647,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2611021200,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2611061900,'2026-11-06 22:36:41',0);
+INSERT INTO migrations VALUES(2611131200,'2026-12-18 12:45:25',0);
 CREATE TABLE transcriptions (
   transcription_id  INTEGER PRIMARY KEY,
   id                INTEGER NOT NULL REFERENCES images ON DELETE CASCADE,
@@ -401,17 +401,25 @@ CREATE TRIGGER update_selections_polygon
   AFTER UPDATE OF polygon ON selections
   WHEN NEW.polygon IS NOT NULL
   BEGIN
+    SELECT RAISE(ABORT, 'invalid polygon')
+      FROM json_each(NEW.polygon)
+      WHERE type IS NOT 'array'
+        OR json_array_length(value) IS NOT 2
+        OR json_type(value, '$[0]') NOT IN ('integer', 'real')
+        OR json_type(value, '$[1]') NOT IN ('integer', 'real');
+
     UPDATE selections
-      SET x = (SELECT min(json_extract(value, '$[0]')) FROM json_each(NEW.polygon)),
-          y = (SELECT min(json_extract(value, '$[1]')) FROM json_each(NEW.polygon))
+      SET (x, y) = (
+        SELECT floor(min(value->>0)), floor(min(value->>1))
+          FROM json_each(NEW.polygon))
       WHERE id = NEW.id;
+
     UPDATE images
-      SET width = (
-            SELECT max(json_extract(value, '$[0]')) - min(json_extract(value, '$[0]'))
-            FROM json_each(NEW.polygon)),
-          height = (
-            SELECT max(json_extract(value, '$[1]')) - min(json_extract(value, '$[1]'))
-            FROM json_each(NEW.polygon))
+      SET (width, height) = (
+        SELECT
+            ceil(max(value->>0)) - floor(min(value->>0)),
+            ceil(max(value->>1)) - floor(min(value->>1))
+          FROM json_each(NEW.polygon))
       WHERE id = NEW.id;
   END;
 CREATE INDEX idx_photos_checksum ON photos (checksum);
