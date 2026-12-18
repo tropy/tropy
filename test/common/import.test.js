@@ -20,6 +20,7 @@ describe('import', () => {
 
     describe('selection polygons', () => {
       const TRIANGLE = [[0, 0], [3, 0], [1, 4], [0, 0]]
+      const RECTANGLE = [[1, 2], [4, 2], [4, 6], [1, 6], [1, 2]]
 
       const selections = async (...selection) => {
         let items = [...eachItem(await normalize({
@@ -33,13 +34,19 @@ describe('import', () => {
       }
 
       it('imports closed polygons', async () => {
-        let [rect, poly] = await selections(
-          { x: 1, y: 2, width: 3, height: 4 },
+        let [s] = await selections(
           { x: 0, y: 0, width: 3, height: 4, polygon: TRIANGLE })
 
-        expect(rect.polygon).to.be.undefined
-        expect(poly.polygon).to.eql(TRIANGLE)
-        expect(poly.data).to.eql({})
+        expect(s.polygon).to.eql(TRIANGLE)
+        expect(s).not.to.have.any.keys('x', 'y', 'width', 'height')
+        expect(s.data).to.eql({})
+      })
+
+      it('imports rectangles as polygons', async () => {
+        let [s] = await selections({ x: 1, y: 2, width: 3, height: 4 })
+
+        expect(s.polygon).to.eql(RECTANGLE)
+        expect(s).not.to.have.any.keys('x', 'y', 'width', 'height')
       })
 
       it('falls back to the rectangle otherwise', async () => {
@@ -54,10 +61,17 @@ describe('import', () => {
           let [s] = await selections(
             { x: 1, y: 2, width: 3, height: 4, polygon })
 
-          expect(s.polygon).to.be.undefined
-          expect(s).to.include({ x: 1, y: 2, width: 3, height: 4 })
+          expect(s.polygon).to.eql(RECTANGLE)
           expect(s.data).to.eql({})
         }
+      })
+
+      it('reads the rectangle as numbers', async () => {
+        let [s] = await selections(
+          { x: '1', y: '2.5', width: '3', height: 'abc' })
+
+        expect(s.polygon)
+          .to.eql([[1, 2.5], [4, 2.5], [4, 2.5], [1, 2.5], [1, 2.5]])
       })
     })
 

@@ -1,6 +1,6 @@
 import { empty, json, pick, stringify } from '../common/util.js'
 import { props } from '../common/export.js'
-import { rectangle } from '../common/math.js'
+import { toPolygon } from '../common/math.js'
 import { into, select } from '../common/query.js'
 import sql, { IN } from '../common/sql.js'
 import image from './image.js'
@@ -129,7 +129,7 @@ export default {
       id,
       photo_id: photo,
       position,
-      polygon: stringify(polygon ?? rectangle({ x, y, width, height }))
+      polygon: stringify(polygon ?? toPolygon({ x, y, width, height }))
     }))
 
     if (!empty(data)) {

@@ -31,7 +31,7 @@ export function rounded (src) {
 }
 
 // Closed polygon (first vertex repeated) for the given rectangle.
-export function rectangle ({ x = 0, y = 0, width = 0, height = 0 } = {}) {
+export function toPolygon ({ x = 0, y = 0, width = 0, height = 0 } = {}) {
   return [
     [x, y],
     [x + width, y],
