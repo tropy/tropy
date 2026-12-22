@@ -332,20 +332,20 @@ en:
     account:
       label: Account
       title: Link Tropy to your account
-      description: A linked account lets you use Tropy’s online services.
+      description: Access Tropy’s online services with your account.
       username: Username
       email: Email
       register.1: Don't have an account?
       register.2: Sign up
-      link: Link Account
+      link: Link Tropy
       pending:
-        title: Continue in your browser
+        title: Approve the link
         description: >-
-          Approve the link on the Tropy website.
-          If Tropy does not open afterward, enter the code shown there below.
-      code: Code
+          A browser window should open. Approve the link there,
+          then return to Tropy to complete the connection.
+      code: Code from your browser
       connect: Connect
-      retry-browser: Open browser again
+      retry-browser: Reopen browser
       cancel: Cancel
       unlink: Unlink
       retry: Retry
