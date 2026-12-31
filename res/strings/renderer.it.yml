@@ -407,6 +407,8 @@ it:
         increase: Increase font size
     panel:
       negative: Inverti i colori
+      copy: Copia modifiche
+      paste: Incolla modifiche
       revert: Ripristina l'originale
       brightness:
         label: Chiarezza

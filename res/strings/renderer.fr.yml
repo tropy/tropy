@@ -407,6 +407,8 @@ fr:
         increase: Increase font size
     panel:
       negative: Inverser les couleurs
+      copy: Copier les réglages
+      paste: Coller les réglages
       revert: Réinitialiser les ajustements
       brightness:
         label: Luminosité

@@ -58,15 +58,15 @@ class Item extends React.PureComponent {
     })
   }
 
-  handleEsperChange = ({ photo, selection, view, esper }) => {
+  handleEsperChange = ({ photo, selection, view, esper }, meta) => {
     if (esper != null) {
       this.props.onUiUpdate({ esper })
     }
     if (photo != null) {
-      this.props.onPhotoSave(photo)
+      this.props.onPhotoSave(photo, meta)
     }
     if (selection != null) {
-      this.props.onSelectionSave(selection)
+      this.props.onSelectionSave(selection, meta)
     }
     if (view != null) {
       this.props.onEsperChange({ view })

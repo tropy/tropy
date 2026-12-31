@@ -405,6 +405,8 @@ de:
         increase: Increase font size
     panel:
       negative: Farben invertieren
+      copy: Änderungen kopieren
+      paste: Änderungen einfügen
       revert: Originalzustand
       brightness:
         label: Helligkeit

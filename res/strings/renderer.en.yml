@@ -412,6 +412,8 @@ en:
         increase: Increase font size
     panel:
       negative: Invert colors
+      copy: Copy Edits
+      paste: Paste Edits
       revert: Revert to Original
       brightness:
         label: Brightness

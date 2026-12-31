@@ -407,6 +407,8 @@ ru:
         increase: Increase font size
     panel:
       negative: Инвертировать цвета
+      copy: Копировать правки
+      paste: Вставить правки
       revert: Вернуться к исходному состоянию
       brightness:
         label: Яркость

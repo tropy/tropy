@@ -368,6 +368,8 @@ pt-BR:
         increase: Increase font size
     panel:
       negative: Inverter cores
+      copy: Copiar ajustes
+      paste: Colar ajustes
       revert: Reverter para Original
       brightness:
         label: Brilho

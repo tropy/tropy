@@ -391,6 +391,8 @@ fi-FI:
         increase: Increase font size
     panel:
       negative: Käänteiset värit
+      copy: Kopioi säädöt
+      paste: Liitä säädöt
       revert: Palauta alkuperäiseksi
       brightness:
         label: Kirkkaus

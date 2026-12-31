@@ -402,6 +402,8 @@ ja:
         increase: Increase font size
     panel:
       negative: 色を反転する
+      copy: 補正をコピー
+      paste: 補正を貼り付け
       revert: 最初の状態に戻す
       brightness:
         label: 明るさ

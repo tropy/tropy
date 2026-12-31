@@ -94,12 +94,19 @@
     }
   }
 
-  .revert.btn-container {
+  .adjustments.btn-container {
     flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-xs;
     padding: 6px $default-spacing-x;
     margin: auto;
     width: 100%;
     max-width: $esper-panel-max-size;
+
+    .btn:not(.btn-block) {
+      flex: 1;
+    }
   }
 
   .esper:not(.overlay-mode) & {

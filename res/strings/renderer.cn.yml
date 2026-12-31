@@ -402,6 +402,8 @@ cn:
         increase: Increase font size
     panel:
       negative: 反色
+      copy: 复制调整
+      paste: 粘贴调整
       revert: 复原照片
       brightness:
         label: 明度

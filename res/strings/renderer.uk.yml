@@ -405,6 +405,8 @@ uk:
         increase: Increase font size
     panel:
       negative: Інвертувати кольори
+      copy: Копіювати зміни
+      paste: Вставити зміни
       revert: Скинути до оригіналу
       brightness:
         label: Яскравість

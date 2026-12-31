@@ -406,6 +406,8 @@ nl-NL:
         increase: Increase font size
     panel:
       negative: Kleuren omkeren
+      copy: Bewerkingen kopiëren
+      paste: Bewerkingen plakken
       revert: Origineel herstellen
       brightness:
         label: Helderheid

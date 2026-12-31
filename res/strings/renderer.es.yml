@@ -396,6 +396,8 @@ es:
         increase: Increase font size
     panel:
       negative: Invertir colores
+      copy: Copiar ajustes
+      paste: Pegar ajustes
       revert: Revertir al original
       brightness:
         label: Brillo

@@ -331,6 +331,16 @@ export class Esper extends React.Component {
     this.handleChange({ panel })
   }
 
+  handlePasteAdjustments = (data) => {
+    if (this.isDisabled || this.props.isReadOnly || this.state.id == null) return
+
+    // Finish any slider edit first. Let the saved changes sync back into
+    // the viewer like an external rotation, in a separate undo step.
+    this.handleImageChange.flush()
+    this.#lastImageChangeData = null
+    this.saveImage(data, { history: 'add' })
+  }
+
   handleRevertToOriginal = () => {
     this.handleFilterChange(FILTERS)
     this.focus()
@@ -659,20 +669,27 @@ export class Esper extends React.Component {
     })
   }
 
+  get imageAdjustments () {
+    return {
+      ...subOrientation(this.state, this.props.photo),
+      ...pick(this.state, Object.keys(FILTERS))
+    }
+  }
+
+  saveImage (data, meta) {
+    this.props.onChange({
+      [this.isSelectionActive ? 'selection' : 'photo']: {
+        id: this.state.id,
+        data
+      }
+    }, meta)
+  }
+
   handleImageChange = debounce(() => {
     try {
       if (this.state.id != null) {
-        var data = {
-          ...subOrientation(this.state, this.props.photo),
-          ...pick(this.state, Object.keys(FILTERS))
-        }
-
-        this.props.onChange({
-          [this.isSelectionActive ? 'selection' : 'photo']: {
-            id: this.state.id,
-            data
-          }
-        })
+        var data = this.imageAdjustments
+        this.saveImage(data)
       }
     } finally {
       this.#lastImageChangeData = data
@@ -773,15 +790,12 @@ export class Esper extends React.Component {
               <EsperError photoId={this.props.photo?.id}/>}
 
             <EsperPanel
-              brightness={this.state.brightness}
-              contrast={this.state.contrast}
-              hue={this.state.hue}
-              negative={this.state.negative}
-              saturation={this.state.saturation}
-              sharpen={this.state.sharpen}
+              adjustments={this.state.id == null ? FILTERS : this.imageAdjustments}
               isDisabled={isDisabled || this.props.isReadOnly}
               isVisible={this.props.isPanelVisible}
               onChange={this.handleFilterChange}
+              onCopy={this.handleImageChange.flush}
+              onPaste={this.handlePasteAdjustments}
               onRevert={this.handleRevertToOriginal}/>
           </EsperView>
         </div>
