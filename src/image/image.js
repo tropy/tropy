@@ -6,6 +6,7 @@ import { xmp } from './xmp.js'
 import sharp, { defaults, init } from './sharp.js'
 import { inspectPdfPage } from './pdf.js'
 import { debug, warn } from '../common/log.js'
+import { clamp } from '../common/math.js'
 import { pMap, pick, restrict } from '../common/util.js'
 import { rgb } from '../css.js'
 import { IMAGE, MIME } from '../constants/index.js'
@@ -308,12 +309,8 @@ export class Image extends Asset {
     let image = this.do(page, !!selection)
 
     if (selection) {
-      image = image.extract({
-        left: selection.x,
-        top: selection.y,
-        width: selection.width,
-        height: selection.height
-      })
+      let { x, y, width, height } = clamp(selection, this)
+      image = image.extract({ left: x, top: y, width, height })
     }
 
     if (size) {

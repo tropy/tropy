@@ -80,6 +80,14 @@ describe('Export Selectors', () => {
         expect(item.photo).to.have.length(state.items[1].photos.length)
       })
 
+      it('includes selection polygons as arrays', () => {
+        let photo = state.photos[state.items[1].photos[0]]
+        let { polygon } = state.selections[photo.selections[0]]
+
+        expect(json['@context'].polygon).to.have.property('@type', '@json')
+        expect(item.photo[0].selection[0].polygon).to.eql(polygon)
+      })
+
       it('includes metadata', () => {
         expect(item.title).to.eql(
           state.metadata[1]['http://purl.org/dc/elements/1.1/title'].text)

@@ -1,6 +1,7 @@
 import gt from 'semver/functions/gt.js'
 import { ctx, builtins } from './export.js'
 import { expand } from './json.js'
+import { toPolygon } from './math.js'
 import { rdfs, tropy, xsd, dc, dcterms } from './ns.js'
 import { URI, any, array, morph, omit, get, decodeListPath } from './util.js'
 
@@ -106,15 +107,44 @@ const getPhoto = (data) => ({
   type: get(data, ['@type', 0])
 })
 
-const getSelection = (data) => ({
-  data: getMetadata(data, 'selection'),
-  id: get(data, ['@id', 0]),
-  notes: flatten(data[tropy.note]).map(getNote),
-  type: get(data, ['@type', 0]),
-  template: get(data, [tropy.template, 0, '@id']),
-  transcriptions: flatten(data[tropy.transcription]).map(getTranscription),
-  ...getProps(data, 'selection')
-})
+const getSelection = (data) => {
+  let { polygon, x, y, width, height, ...props } =
+    getProps(data, 'selection')
+
+  return {
+    data: getMetadata(data, 'selection'),
+    id: get(data, ['@id', 0]),
+    notes: flatten(data[tropy.note]).map(getNote),
+    type: get(data, ['@type', 0]),
+    template: get(data, [tropy.template, 0, '@id']),
+    transcriptions: flatten(data[tropy.transcription]).map(getTranscription),
+    polygon: isPolygon(polygon) ? polygon : toPolygon({
+      x: toNumber(x),
+      y: toNumber(y),
+      width: toNumber(width),
+      height: toNumber(height)
+    }),
+    ...props
+  }
+}
+
+const toNumber = (value) => {
+  let number = Number(value)
+  return Number.isFinite(number) ? number : undefined
+}
+
+// Closed polygon: a nested array of points, the first one repeated.
+// Anything else is ignored in favor of the selection's rectangle.
+const isPolygon = (value) =>
+  Array.isArray(value) &&
+  value.length >= 4 &&
+  value.every(isPoint) &&
+  value[0].every((n, i) => n === value.at(-1)[i])
+
+const isPoint = (value) =>
+  Array.isArray(value) &&
+  value.length === 2 &&
+  value.every(Number.isFinite)
 
 const getNote = (data) => ({
   language: get(data, [tropy.html, 0, '@language']),
